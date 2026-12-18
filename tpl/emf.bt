@@ -1144,14 +1144,14 @@ typedef struct tagEMRSTRETCHDIBITS {
   local uint bmiSize = 0x00000028;
   local uint bitmapBitCount = 24;
   if (IsParsing()) {
-    bitmapBitCount = ReadUShort(recordStart + emrSize + 14);
+    SetEvilBit(previousBitmapEvilState);
   } else {
     if (Random(2)) {
       bitmapBitCount = 32;
     }
+    Assert(bitmapBitCount == 24 || bitmapBitCount == 32,
+           "This bitmap case supports 24-bit and 32-bit BI_RGB.");
   }
-  Assert(bitmapBitCount == 24 || bitmapBitCount == 32,
-         "This bitmap case supports 24-bit and 32-bit BI_RGB.");
   local int bitmapWidth = 3;
   if (bitmapBitCount == 32) {
     bitmapWidth = 4;
@@ -1178,7 +1178,22 @@ typedef struct tagEMRSTRETCHDIBITS {
   LONG cxDest = { 64 };
   LONG cyDest = { 64 };
 
-  // These BI_RGB cases have a BITMAPINFOHEADER and no color table.
+  if (IsParsing()) {
+    Assert(nSize >= emrSize && (nSize & 3) == 0 && recordStart + nSize <= FileSize(),
+           "EMR_STRETCHDIBITS size is invalid or extends beyond the file.");
+    Assert(iUsageSrc == DIB_RGB_COLORS,
+           "Only DIB_RGB_COLORS is supported for this bitmap parser.");
+    Assert(offBmiSrc >= emrSize && offBmiSrc <= nSize && cbBmiSrc >= bmiSize,
+           "Source bitmap info offset or length is invalid.");
+    Assert(cbBmiSrc <= nSize - offBmiSrc,
+           "Source bitmap info extends beyond the record.");
+    Assert(offBitsSrc >= emrSize && offBitsSrc <= nSize,
+           "Source bitmap bits offset is invalid.");
+    Assert(cbBitsSrc <= nSize - offBitsSrc,
+           "Source bitmap bits extend beyond the record.");
+  }
+
+  // Generation uses a 40-byte BITMAPINFOHEADER without a color table.
   FSeek(recordStart + offBmiSrc);
   struct {
     DWORD biSize = { bmiSize };
@@ -1193,25 +1208,45 @@ typedef struct tagEMRSTRETCHDIBITS {
     DWORD biClrUsed = { 0 };
     DWORD biClrImportant = { 0 };
   } bmi;
-  Assert(FTell() - recordStart - offBmiSrc == cbBmiSrc,
-         "Source bitmap header length must match cbBmiSrc.");
+  if (IsParsing()) {
+    Assert(bmi.biSize == bmiSize && bmi.biWidth > 0 && bmi.biHeight != 0 &&
+           bmi.biPlanes == 1 && bmi.biCompression == BI_RGB,
+           "Only valid 40-byte BI_RGB bitmap info headers are supported.");
+    Assert(bmi.biBitCount == 1 || bmi.biBitCount == 4 ||
+           bmi.biBitCount == 8 || bmi.biBitCount == 16 ||
+           bmi.biBitCount == 24 || bmi.biBitCount == 32,
+           "Unsupported source bitmap bit depth.");
+    if (cbBmiSrc > bmiSize) {
+      UBYTE BitmapInfoTail[cbBmiSrc - bmiSize];
+    }
+  } else {
+    Assert(FTell() - recordStart - offBmiSrc == cbBmiSrc,
+           "Source bitmap header length must match cbBmiSrc.");
+  }
 
   FSeek(recordStart + offBitsSrc);
-  // Rows contain BGR pixels plus DWORD padding, or four-byte BGRX pixels.
-  UBYTE BitmapBits[bitmapBitsSize];
-  Assert(FTell() - recordStart - offBitsSrc == cbBitsSrc,
-         "Source pixels and row padding must match cbBitsSrc.");
+  if (IsParsing()) {
+    if (cbBitsSrc > 0) {
+      UBYTE BitmapBits[cbBitsSrc];
+    }
+    FSeek(recordStart + nSize);
+  } else {
+    // Rows contain BGR pixels plus DWORD padding, or four-byte BGRX pixels.
+    UBYTE BitmapBits[bitmapBitsSize];
+    Assert(FTell() - recordStart - offBitsSrc == cbBitsSrc,
+           "Source pixels and row padding must match cbBitsSrc.");
 
-  local int64 recordSize = FTell() - recordStart;
-  local uint paddingSize = Align4(recordSize) - recordSize;
-  BYTE EmrAlignmentPadding[paddingSize];
-  local int64 recordEnd = FTell();
-  AssertValidEmfRecordSize(recordEnd - recordStart);
-  FSeek(recordStart + 4);
-  local int previousEvilState = SetEvilBit(false);
-  DWORD nSize = { (DWORD)(recordEnd - recordStart) };
-  SetEvilBit(previousEvilState);
-  FSeek(recordEnd);
+    local int64 recordSize = FTell() - recordStart;
+    local uint paddingSize = Align4(recordSize) - recordSize;
+    BYTE EmrAlignmentPadding[paddingSize];
+    local int64 recordEnd = FTell();
+    AssertValidEmfRecordSize(recordEnd - recordStart);
+    FSeek(recordStart + 4);
+    local int previousEvilState = SetEvilBit(false);
+    DWORD nSize = { (DWORD)(recordEnd - recordStart) };
+    SetEvilBit(previousEvilState);
+    FSeek(recordEnd);
+  }
   SetEvilBit(previousBitmapEvilState);
 } EMRSTRETCHDIBITS;
 
