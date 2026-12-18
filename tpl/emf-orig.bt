@@ -2129,102 +2129,132 @@ typedef struct tagEMRNAMEDESCAPE {
 
 
 //------------------------------------------------
-// 7. Object Creation Record Types
+// 2.3.7. Object Creation Record Types
 //------------------------------------------------
 
 /** 2.3.7.1 EMR_CREATEBRUSHINDIRECT Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b9a8ef5d-0089-4e42-b317-e6ebc0ff098f
  */
 typedef struct tagEMRCREATEBRUSHINDIRECT {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihBrush;
   LogBrushEx LogBrush;
+
 } EMRCREATEBRUSHINDIRECT;
 
 /** 2.3.7.2 EMR_CREATECOLORSPACE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/954af0ff-a8d7-4d34-80ed-89f570bac016
  */
 typedef struct tagEMRCREATECOLORSPACE {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
   DWORD ihCS;
-  DWORD ics;
   LOGCOLORSPACEA lcs;
+
 } EMRCREATECOLORSPACE;
 
 /** 2.3.7.3 EMR_CREATECOLORSPACEW
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/d1cd2147-7fb6-4d97-8f7e-a289006b6064
  */
 typedef struct tagEMRCREATECOLORSPACEW {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihCS;
   LOGCOLORSPACEW lcs;
   DWORD dwFlags;
   DWORD cbData;
   BYTE Data[cbData];
+
 } EMRCREATECOLORSPACEW;
 
 /** 2.3.7.4 EMR_CREATEDIBPATTERNBRUSHPT
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/332116b4-c6f9-4b18-a7cc-22c531b52afc
  */
 typedef struct tagEMRCREATEDIBPATTERNBRUSHPT {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihBrush;
   DWORD iUsage;
   DWORD offBmi;
   DWORD cbBmi;
   DWORD offBits;
   DWORD cbBits;
-  FSeek(emrOffset+offBmi);
-  if (cbBits != 0) {
-    BITMAPINFO BmiSrc;
-    BYTE BitsSrc[cbBits];
+
+  if (cbBmi > 0) {
+    Assert(offBmi != 0 && (int64)offBmi + cbBmi <= nSize,
+           "BitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmi);
+    UBYTE BitmapInfo[cbBmi];
   }
+
+  if (cbBits > 0) {
+    Assert(offBits != 0 && (int64)offBits + cbBits <= nSize,
+           "BitmapPixels extends beyond its EMF record.");
+    FSeek(recordStart + offBits);
+    UBYTE BitmapPixels[cbBits];
+  }
+
 } EMRCREATEDIBPATTERNBRUSHPT;
 
 /** 2.3.7.5 EMR_CREATEMONOBRUSH
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/49b42277-31b0-4eb9-a6af-86d9be9b568f
  */
 typedef struct tagEMRCREATEMONOBRUSH {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihBrush;
   DWORD iUsage;
   DWORD offBmi;
   DWORD cbBmi;
   DWORD offBits;
   DWORD cbBits;
-  FSeek(emrOffset+offBmi);
-  if (cbBits != 0) {
-    BITMAPINFO BmiSrc;
-    BYTE BitsSrc[cbBits];
+
+  if (cbBmi > 0) {
+    Assert(offBmi != 0 && (int64)offBmi + cbBmi <= nSize,
+           "BitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmi);
+    UBYTE BitmapInfo[cbBmi];
   }
+
+  if (cbBits > 0) {
+    Assert(offBits != 0 && (int64)offBits + cbBits <= nSize,
+           "BitmapPixels extends beyond its EMF record.");
+    FSeek(recordStart + offBits);
+    UBYTE BitmapPixels[cbBits];
+  }
+
 } EMRCREATEMONOBRUSH;
 
 /** 2.3.7.6 EMR_CREATEPALETTE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/07e1492b-e4bb-4394-934f-4eaee67ab8ff
  */
 typedef struct tagEMRCREATEPALETTE {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   DWORD ihPal;
   LOGPALETTE lgpl;
+
 } EMRCREATEPALETTE;
 
 /** 2.3.7.7 EMR_CREATEPEN
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/2374647f-df67-48e3-86aa-384715c28e71
  */
 typedef struct tagEMRCREATEPEN {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihPen;
   LOGPEN lopn;
+
 } EMRCREATEPEN;
 
 typedef struct tagLOGFONTA {
@@ -2244,48 +2274,67 @@ typedef struct tagLOGFONTA {
   CHAR lfFaceName[32];
 } LOGFONTA;
 
-/*
-// https://docs.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-extlogfontw
-typedef struct tagEXTLOGFONTW {
-  LOGFONTW elfLogFont;
-  WCHAR    elfFullName[64];
-  WCHAR    elfStyle[32];
-  DWORD    elfVersion;
-  DWORD    elfStyleSize;
-  DWORD    elfMatch;
-  DWORD    elfReserved;
-  BYTE     elfVendorId[4];
-  DWORD    elfCulture;
-  PANOSE   elfPanose;
-} EXTLOGFONTW;
+// MS-EMF 2.2.13: 92-byte common Unicode logical-font fields.
+typedef struct tagLOGFONTW {
+  LONG lfHeight;
+  LONG lfWidth;
+  LONG lfEscapement;
+  LONG lfOrientation;
+  LONG lfWeight;
+  UBYTE lfItalic;
+  UBYTE lfUnderline;
+  UBYTE lfStrikeOut;
+  UBYTE lfCharSet;
+  UBYTE lfOutPrecision;
+  UBYTE lfClipPrecision;
+  UBYTE lfQuality;
+  UBYTE lfPitchAndFamily;
+  wchar_t lfFaceName[32];
+} LOGFONTW;
 
+// MS-EMF 2.3.7.8: decode the common prefix; retain variant extensions as raw bytes.
 typedef struct tagEMREXTCREATEFONTINDIRECTW {
-  DWORD iType = { 0x00000051 };
-  DWORD	nSize = { emrSize };
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  Assert(nSize >= 104 && (nSize & 3) == 0 &&
+         (int64)nSize <= FileSize() - recordStart,
+         "EMR_EXTCREATEFONTINDIRECTW font data exceeds record bounds.");
   DWORD ihFont;
-  EXTLOGFONTW elfw;
+  LOGFONTW elfw;
+  if (nSize > 104)
+    UBYTE FontExtension[nSize - 104]; // Opaque; variant fields are not decoded.
 } EMREXTCREATEFONTINDIRECTW;
-*/
 
 /** 2.3.7.9 EMR_EXTCREATEPEN
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/d7f51e05-4024-497c-ad4a-8aeca9d34256
  */
 typedef struct tagEMREXTCREATEPEN {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihPen;
   DWORD offBmi;
   DWORD cbBmi;
   DWORD offBits;
   DWORD cbBits;
   LOGPENEX elp;
-  FSeek(emrOffset+offBmi);
-  if (cbBits != 0) {
-    BITMAPINFO BmiSrc;
-    BYTE BitsSrc[cbBits];
+
+  if (cbBmi > 0) {
+    Assert(offBmi != 0 && (int64)offBmi + cbBmi <= nSize,
+           "BitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmi);
+    UBYTE BitmapInfo[cbBmi];
   }
+
+  if (cbBits > 0) {
+    Assert(offBits != 0 && (int64)offBits + cbBits <= nSize,
+           "BitmapPixels extends beyond its EMF record.");
+    FSeek(recordStart + offBits);
+    UBYTE BitmapPixels[cbBits];
+  }
+
 } EMREXTCREATEPEN;
 
 
@@ -2297,79 +2346,99 @@ typedef struct tagEMREXTCREATEPEN {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/99de1bfb-3d77-455b-8679-7386903e1472
  */
 typedef struct tagCOLORCORRECTPALETTE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihPalette;
   DWORD nFirstEntry;
   DWORD nPalEntries;
   DWORD nReserved;
+
 } EMRCOLORCORRECTPALETTE;
 
 /** 8.2 EMR_DELETECOLORSPACE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/5d137387-d79a-4bc8-9a4d-38291320e148
  */
 typedef struct tagEMRDELETECOLORSPACE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihCS;
+
 } EMRDELETECOLORSPACE;
 
 /** 8.3 EMR_DELETEOBJECT
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/6f0f12a3-111a-478b-8251-a9505168f9a9
  */
 typedef struct tagEMRDELETEOBJECT {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
-  DWORD ihCS;
+  DWORD ihObject;
+
 } EMRDELETEOBJECT;
 
 /** 8.4 EMR_RESIZEPALETTE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/ec789332-96b5-4bb8-9d7c-8b5c8c0da8b9
  */
 typedef struct tagEMRRESIZEPALETTE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihPal;
   DWORD NumberOfEntries;
+
 } EMRRESIZEPALETTE;
 
 /** 8.5 EMR_SELECTOBJECT
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/145b063d-5f96-41fe-b7ae-1e615b2bc2bf
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSELECTOBJECT {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+  // Predefined pens, brushes, and fonts need no EMF object-table entry.
+  // Palettes are selected by EMR_SELECTPALETTE instead.
   DWORD ihObject;
+
 } EMRSELECTOBJECT;
 
 /** 8.6 EMR_SELECTPALETTE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e6a4ce2a-209d-43df-b763-5d8e54c21a10
  */
 typedef struct tagEMRSELECTPALETTE {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
-  DWORD ihPal;
+  DWORD ihPal; // DEFAULT_PALETTE
+
 } EMRSELECTPALETTE;
 
 /** 8.7 EMR_SETCOLORSPACE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/2a84d7a5-f8c1-4dd2-ae79-a029a25ad601
  */
 typedef struct tagEMRSETCOLORSPACE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD ihCS;
+
 } EMRSETCOLORSPACE;
 
 /** 8.8 EMR_SETPALETTEENTRIES
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/88348296-3c9a-488f-bbf7-19c897535372
  */
 typedef struct tagEMRSETPALETTEENTRIES {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  local int64 recordOffset = FTell();
+
+  DWORD iType;
   DWORD nSize;
   DWORD ihPal;
   DWORD iStart;
   DWORD cEntries;
   LOGPALETTEENTRY aPalEntries[cEntries];
+
 } EMRSETPALETTEENTRIES;
 
 
@@ -2453,23 +2522,36 @@ typedef struct tagEMRABORTPATH {
 /** 11.1 EMR_COLORMATCHTOTARGETW Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b9e3e8fa-1d07-4475-b0f2-d157eeca5417
  */
-typedef struct {
-  EmfRecordType iType;
+typedef struct tagEMRCOLORMATCHTOTARGETW {
+  local int64 recordStart = FTell();
+  local int64 recordOffset = FTell();
+
+  DWORD iType;
   DWORD nSize;
-  ColorSpace dwAction;
-  ColorMatchToTarget dwFlags;
-  DWORD cbName;
-  DWORD cbData;
-  BYTE data[cbName + cbData];
+
+    ColorSpace dwAction;
+    ColorMatchToTarget dwFlags;
+    DWORD cbName;
+    DWORD cbData;
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredDataBytes = (int64)cbName + (int64)cbData;
+    Assert(declaredDataBytes <= declaredSize - 24,
+           "EMR_COLORMATCHTOTARGETW Data must fit within the record Size.");
+    BYTE data[cbName + cbData];
+    BYTE alignmentPadding[Align4(cbName + cbData) - (cbName + cbData)];
+
+
 } EMRCOLORMATCHTOTARGETW;
 
 /** 11.2 EMR_FORCEUFIMAPPING Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e9a05924-e704-4037-8312-6bef2e19f6bd
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRFORCEUFIMAPPING {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   UniversalFontId ufi;
+
 } EMRFORCEUFIMAPPING;
 
 /** 11.3 EMR_INVERTRGN Record
@@ -2923,6 +3005,9 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
       break;
     case EMR_STRETCHDIBITS:
       EMRSTRETCHDIBITS StretchDIBits;
+      break;
+    case EMR_EXTCREATEFONTINDIRECTW:
+      EMREXTCREATEFONTINDIRECTW ExtCreateFontIndirectW;
       break;
     case EMR_EXTTEXTOUTA:
       EMREXTTEXTOUTA ExtTextOutA;
