@@ -296,130 +296,127 @@ typedef struct tagPOINTS {
 /** 2.1.1 RecordType Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/1eec80ba-799b-4784-a9ac-91597d590ae1
  */
-typedef enum {
-  EMR_HEADER                  = 0x1,
-  EMR_POLYBEZIER              = 0x2,
-  EMR_POLYGON                 = 0x3,
-  EMR_POLYLINE                = 0x4,
-  EMR_POLYBEZIERTO            = 0x5,
-  EMR_POLYLINETO              = 0x6,
-  EMR_POLYPOLYLINE            = 0x7,
-  EMR_POLYPOLYGON             = 0x8,
-  EMR_SETWINDOWEXTEX          = 0x9,
-  EMR_SETWINDOWORGEX          = 0xA,
-  EMR_SETVIEWPORTEXTEX        = 0xB,
-  EMR_SETVIEWPORTORGEX        = 0xC,
-  EMR_SETBRUSHORGEX           = 0xD,
-  EMR_EOF                     = 0xE,
-  EMR_SETPIXELV               = 0xF,
-  EMR_SETMAPPERFLAGS          = 0x10,
-  EMR_SETMAPMODE              = 0x11,
-  EMR_SETBKMODE               = 0x12,
-  EMR_SETPOLYFILLMODE         = 0x13,
-  EMR_SETROP2                 = 0x14,
-  EMR_SETSTRETCHBLTMODE       = 0x15,
-  EMR_SETTEXTALIGN            = 0x16,
-  EMR_SETCOLORADJUSTMENT      = 0x17,
-  EMR_SETTEXTCOLOR            = 0x18,
-  EMR_SETBKCOLOR              = 0x19,
-  EMR_OFFSETCLIPRGN           = 0x1A,
-  EMR_MOVETOEX                = 0x1B,
-  EMR_SETMETARGN              = 0x1C,
-  EMR_EXCLUDECLIPRECT         = 0x1D,
-  EMR_INTERSECTCLIPRECT       = 0x1E,
-  EMR_SCALEVIEWPORTEXTEX      = 0x1F,
-  EMR_SCALEWINDOWEXTEX        = 0x20,
-  EMR_SAVEDC                  = 0x21,
-  EMR_RESTOREDC               = 0x22,
-  EMR_SETWORLDTRANSFORM       = 0x23,
-  EMR_MODIFYWORLDTRANSFORM    = 0x24,
-  EMR_SELECTOBJECT            = 0x25,
-  EMR_CREATEPEN               = 0x26,
-  EMR_CREATEBRUSHINDIRECT     = 0x27,
-  EMR_DELETEOBJECT            = 0x28,
-  EMR_ANGLEARC                = 0x29,
-  EMR_ELLIPSE                 = 0x2A,
-  EMR_RECTANGLE               = 0x2B,
-  EMR_ROUNDRECT               = 0x2C,
-  EMR_ARC                     = 0x2D,
-  EMR_CHORD                   = 0x2E,
-  EMR_PIE                     = 0x2F,
-  EMR_SELECTPALETTE           = 0x30,
-  EMR_CREATEPALETTE           = 0x31,
-  EMR_SETPALETTEENTRIES       = 0x32,
-  EMR_RESIZEPALETTE           = 0x33,
-  EMR_REALIZEPALETTE          = 0x34,
-  EMR_EXTFLOODFILL            = 0x35,
-  EMR_LINETO                  = 0x36,
-  EMR_ARCTO                   = 0x37,
-  EMR_POLYDRAW                = 0x38,
-  EMR_SETARCDIRECTION         = 0x39,
-  EMR_SETMITERLIMIT           = 0x3A,
-  EMR_BEGINPATH               = 0x3B,
-  EMR_ENDPATH                 = 0x3C,
-  EMR_CLOSEFIGURE             = 0x3D,
-  EMR_FILLPATH                = 0x3E,
-  EMR_STROKEANDFILLPATH       = 0x3F,
-  EMR_STROKEPATH              = 0x40,
-  EMR_FLATTENPATH             = 0x41,
-  EMR_WIDENPATH               = 0x42,
-  EMR_SELECTCLIPPATH          = 0x43,
-  EMR_ABORTPATH               = 0x44,
-  EMR_RESERVED_69             = 0x45,
-  EMR_COMMENT                 = 0x46,
-  EMR_FILLRGN                 = 0x47,
-  EMR_FRAMERGN                = 0x48,
-  EMR_INVERTRGN               = 0x49,
-  EMR_PAINTRGN                = 0x4A,
-  EMR_EXTSELECTCLIPRGN        = 0x4B,
-  EMR_BITBLT                  = 0x4C,
-  EMR_STRETCHBLT              = 0x4D,
-  EMR_MASKBLT                 = 0x4E,
-  EMR_PLGBLT                  = 0x4F,
-  EMR_SETDIBITSTODEVICE       = 0x50,
-  EMR_STRETCHDIBITS           = 0x51,
-  EMR_EXTCREATEFONTINDIRECTW  = 0x52,
-  EMR_EXTTEXTOUTA             = 0x53,
-  EMR_EXTTEXTOUTW             = 0x54,
-  EMR_POLYBEZIER16            = 0x55,
-  EMR_POLYGON16               = 0x56,
-  EMR_POLYLINE16              = 0x57,
-  EMR_POLYBEZIERTO16          = 0x58,
-  EMR_POLYLINETO16            = 0x59,
-  EMR_POLYPOLYLINE16          = 0x5A,
-  EMR_POLYPOLYGON16           = 0x5B,
-  EMR_POLYDRAW16              = 0x5C,
-  EMR_CREATEMONOBRUSH         = 0x5D,
-  EMR_CREATEDIBPATTERNBRUSHPT = 0x5E,
-  EMR_EXTCREATEPEN            = 0x5F,
-  EMR_POLYTEXTOUTA            = 0x60,
-  EMR_POLYTEXTOUTW            = 0x61,
-  EMR_SETICMMODE              = 0x62,
-  EMR_CREATECOLORSPACE        = 0x63,
-  EMR_SETCOLORSPACE           = 0x64,
-  EMR_DELETECOLORSPACE        = 0x65,
-  EMR_GLSRECORD               = 0x66,
-  EMR_GLSBOUNDEDRECORD        = 0x67,
-  EMR_PIXELFORMAT             = 0x68,
-  EMR_DRAWESCAPE              = 0x69,
-  EMR_EXTESCAPE               = 0x6A,
-  EMR_RESERVED_107            = 0x6B,
-  EMR_SMALLTEXTOUT            = 0x6C,
-  EMR_FORCEUFIMAPPING         = 0x6D,
-  EMR_NAMEDESCAPE             = 0x6E,
-  EMR_COLORCORRECTPALETTE     = 0x6F,
-  EMR_SETICMPROFILEA          = 0x70,
-  EMR_SETICMPROFILEW          = 0x71,
-  EMR_ALPHABLEND              = 0x72,
-  EMR_SETLAYOUT               = 0x73,
-  EMR_TRANSPARENTBLT          = 0x74,
-  EMR_RESERVED_117            = 0x75,
-  EMR_GRADIENTFILL            = 0x76,
-  EMR_SETLINKEDUFIS           = 0x77,
-  EMR_SETTEXTJUSTIFICATION    = 0x78,
-  EMR_COLORMATCHTOTARGETW     = 0x79,
-  EMR_CREATECOLORSPACEW       = 0x7A
-} EmfRecordType;
+typedef enum <DWORD> {
+  EMR_HEADER = 0x00000001,
+  EMR_POLYBEZIER = 0x00000002,
+  EMR_POLYGON = 0x00000003,
+  EMR_POLYLINE = 0x00000004,
+  EMR_POLYBEZIERTO = 0x00000005,
+  EMR_POLYLINETO = 0x00000006,
+  EMR_POLYPOLYLINE = 0x00000007,
+  EMR_POLYPOLYGON = 0x00000008,
+  EMR_SETWINDOWEXTEX = 0x00000009,
+  EMR_SETWINDOWORGEX = 0x0000000A,
+  EMR_SETVIEWPORTEXTEX = 0x0000000B,
+  EMR_SETVIEWPORTORGEX = 0x0000000C,
+  EMR_SETBRUSHORGEX = 0x0000000D,
+  EMR_EOF = 0x0000000E,
+  EMR_SETPIXELV = 0x0000000F,
+  EMR_SETMAPPERFLAGS = 0x00000010,
+  EMR_SETMAPMODE = 0x00000011,
+  EMR_SETBKMODE = 0x00000012,
+  EMR_SETPOLYFILLMODE = 0x00000013,
+  EMR_SETROP2 = 0x00000014,
+  EMR_SETSTRETCHBLTMODE = 0x00000015,
+  EMR_SETTEXTALIGN = 0x00000016,
+  EMR_SETCOLORADJUSTMENT = 0x00000017,
+  EMR_SETTEXTCOLOR = 0x00000018,
+  EMR_SETBKCOLOR = 0x00000019,
+  EMR_OFFSETCLIPRGN = 0x0000001A,
+  EMR_MOVETOEX = 0x0000001B,
+  EMR_SETMETARGN = 0x0000001C,
+  EMR_EXCLUDECLIPRECT = 0x0000001D,
+  EMR_INTERSECTCLIPRECT = 0x0000001E,
+  EMR_SCALEVIEWPORTEXTEX = 0x0000001F,
+  EMR_SCALEWINDOWEXTEX = 0x00000020,
+  EMR_SAVEDC = 0x00000021,
+  EMR_RESTOREDC = 0x00000022,
+  EMR_SETWORLDTRANSFORM = 0x00000023,
+  EMR_MODIFYWORLDTRANSFORM = 0x00000024,
+  EMR_SELECTOBJECT = 0x00000025,
+  EMR_CREATEPEN = 0x00000026,
+  EMR_CREATEBRUSHINDIRECT = 0x00000027,
+  EMR_DELETEOBJECT = 0x00000028,
+  EMR_ANGLEARC = 0x00000029,
+  EMR_ELLIPSE = 0x0000002A,
+  EMR_RECTANGLE = 0x0000002B,
+  EMR_ROUNDRECT = 0x0000002C,
+  EMR_ARC = 0x0000002D,
+  EMR_CHORD = 0x0000002E,
+  EMR_PIE = 0x0000002F,
+  EMR_SELECTPALETTE = 0x00000030,
+  EMR_CREATEPALETTE = 0x00000031,
+  EMR_SETPALETTEENTRIES = 0x00000032,
+  EMR_RESIZEPALETTE = 0x00000033,
+  EMR_REALIZEPALETTE = 0x00000034,
+  EMR_EXTFLOODFILL = 0x00000035,
+  EMR_LINETO = 0x00000036,
+  EMR_ARCTO = 0x00000037,
+  EMR_POLYDRAW = 0x00000038,
+  EMR_SETARCDIRECTION = 0x00000039,
+  EMR_SETMITERLIMIT = 0x0000003A,
+  EMR_BEGINPATH = 0x0000003B,
+  EMR_ENDPATH = 0x0000003C,
+  EMR_CLOSEFIGURE = 0x0000003D,
+  EMR_FILLPATH = 0x0000003E,
+  EMR_STROKEANDFILLPATH = 0x0000003F,
+  EMR_STROKEPATH = 0x00000040,
+  EMR_FLATTENPATH = 0x00000041,
+  EMR_WIDENPATH = 0x00000042,
+  EMR_SELECTCLIPPATH = 0x00000043,
+  EMR_ABORTPATH = 0x00000044,
+  EMR_COMMENT = 0x00000046,
+  EMR_FILLRGN = 0x00000047,
+  EMR_FRAMERGN = 0x00000048,
+  EMR_INVERTRGN = 0x00000049,
+  EMR_PAINTRGN = 0x0000004A,
+  EMR_EXTSELECTCLIPRGN = 0x0000004B,
+  EMR_BITBLT = 0x0000004C,
+  EMR_STRETCHBLT = 0x0000004D,
+  EMR_MASKBLT = 0x0000004E,
+  EMR_PLGBLT = 0x0000004F,
+  EMR_SETDIBITSTODEVICE = 0x00000050,
+  EMR_STRETCHDIBITS = 0x00000051,
+  EMR_EXTCREATEFONTINDIRECTW = 0x00000052,
+  EMR_EXTTEXTOUTA = 0x00000053,
+  EMR_EXTTEXTOUTW = 0x00000054,
+  EMR_POLYBEZIER16 = 0x00000055,
+  EMR_POLYGON16 = 0x00000056,
+  EMR_POLYLINE16 = 0x00000057,
+  EMR_POLYBEZIERTO16 = 0x00000058,
+  EMR_POLYLINETO16 = 0x00000059,
+  EMR_POLYPOLYLINE16 = 0x0000005A,
+  EMR_POLYPOLYGON16 = 0x0000005B,
+  EMR_POLYDRAW16 = 0x0000005C,
+  EMR_CREATEMONOBRUSH = 0x0000005D,
+  EMR_CREATEDIBPATTERNBRUSHPT = 0x0000005E,
+  EMR_EXTCREATEPEN = 0x0000005F,
+  EMR_POLYTEXTOUTA = 0x00000060,
+  EMR_POLYTEXTOUTW = 0x00000061,
+  EMR_SETICMMODE = 0x00000062,
+  EMR_CREATECOLORSPACE = 0x00000063,
+  EMR_SETCOLORSPACE = 0x00000064,
+  EMR_DELETECOLORSPACE = 0x00000065,
+  EMR_GLSRECORD = 0x00000066,
+  EMR_GLSBOUNDEDRECORD = 0x00000067,
+  EMR_PIXELFORMAT = 0x00000068,
+  EMR_DRAWESCAPE = 0x00000069,
+  EMR_EXTESCAPE = 0x0000006A,
+  EMR_SMALLTEXTOUT = 0x0000006C,
+  EMR_FORCEUFIMAPPING = 0x0000006D,
+  EMR_NAMEDESCAPE = 0x0000006E,
+  EMR_COLORCORRECTPALETTE = 0x0000006F,
+  EMR_SETICMPROFILEA = 0x00000070,
+  EMR_SETICMPROFILEW = 0x00000071,
+  EMR_ALPHABLEND = 0x00000072,
+  EMR_SETLAYOUT = 0x00000073,
+  EMR_TRANSPARENTBLT = 0x00000074,
+  EMR_GRADIENTFILL = 0x00000076,
+  EMR_SETLINKEDUFIS = 0x00000077,
+  EMR_SETTEXTJUSTIFICATION = 0x00000078,
+  EMR_COLORMATCHTOTARGETW = 0x00000079,
+  EMR_CREATECOLORSPACEW = 0x0000007A
+} RecordType;
 
 /** 2.1.2 ArcDirection Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/9886c62f-1788-4118-894a-76d5a8733685
@@ -1106,7 +1103,7 @@ typedef struct tagEMRSTRETCHBLT {
  */
 typedef struct tagEMRSTRETCHDIBITS {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   LONG xDest;
@@ -1204,7 +1201,7 @@ typedef struct tagEMREXCLUDECLIPRECT {
  */
 typedef struct tagEMREXTSELECTCLIPRGN {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   Assert(nSize >= 16 && (int64)nSize <= FileSize() - recordStart,
          "EMR_EXTSELECTCLIPRGN fixed fields exceed its record or file.");
@@ -1306,7 +1303,7 @@ typedef struct tagEMRCOMMENTEMFPLUS_EOF {
  */
 typedef struct {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   DWORD nPalEntries;
   DWORD offPalEntries;
@@ -1466,7 +1463,7 @@ typedef struct tagEMREXTFLOODFILL {
  */
 typedef struct tagEMREXTTEXTOUTA {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD iGraphicsMode;
@@ -1495,7 +1492,7 @@ typedef struct tagEMREXTTEXTOUTA {
  */
 typedef struct tagEMREXTTEXTOUTW {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD iGraphicsMode;
@@ -1577,7 +1574,7 @@ typedef struct tagEMRFRAMERGN {
  */
 typedef struct tagEMRGRADIENTFILL {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD nVer;
@@ -2007,7 +2004,7 @@ typedef struct tagEMRPOLYPOLYLINE16 {
  */
 typedef struct tagEMRPOLYTEXTOUTA {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD iGraphicsMode;
@@ -2044,7 +2041,7 @@ typedef struct tagEMRPOLYTEXTOUTA {
  */
 typedef struct tagEMRPOLYTEXTOUTW {
   local int64 recordStart = FTell();
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD iGraphicsMode;
@@ -3036,7 +3033,7 @@ typedef struct tagEMRSETWORLDTRANSFORM {
 //------------------------------------------------
 
 typedef struct {
-  EmfRecordType iType;
+  RecordType iType;
   DWORD nSize;
   if (nSize > 8)
     UBYTE Data[nSize - 8];
