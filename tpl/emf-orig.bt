@@ -4,12 +4,16 @@
 //      File: EMF.bt
 //   Authors: Gabor Seljan
 //    E-mail: gabor@seljan.hu
-//   Version: 0.4
+//   Version: 0.8p
 //   Purpose: Enhanced Metafile Format (EMF) template.
 //  Category: Image
 // File Mask: *.emf
 //  ID Bytes: 01 00 00 00
 //   History:
+//   0.8p  2026-10-28 G Seljan: Native parsing sync.
+//   0.8   2026-10-25 G Seljan: Expanded coverage and improved quality.
+//   0.7   2026-07-19 G Seljan: New records.
+//   0.5   2026-07-18 G Seljan: Validity and maintainability improvements.
 //   0.4   2025-06-29 G Seljan: Updated version.
 //   0.3   2025-02-08 G Seljan: Updated version.
 //   0.2   2024-01-26 G Seljan: Updated version.
