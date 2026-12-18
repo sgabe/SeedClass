@@ -4373,6 +4373,8 @@ local DWORD supportedRecordTypes[] = {
   EMR_POLYTEXTOUTA,
   EMR_POLYTEXTOUTW,
   EMR_BITBLT,
+  EMR_STRETCHBLT,
+  EMR_TRANSPARENTBLT,
   EMR_SETCOLORADJUSTMENT,
   EMR_SETDIBITSTODEVICE
 };
@@ -4999,17 +5001,27 @@ for (recCnt = 0; recCnt < EmfHeader.nRecords - 2; recCnt++) {
   } else if (recordType == EMR_EXTSELECTCLIPRGN) {
     EMREXTSELECTCLIPRGN ExtSelectClipRgn;
 
-  } else if (recordType == EMR_BITBLT) {
+  } else if (recordType == EMR_BITBLT || recordType == EMR_STRETCHBLT ||
+             recordType == EMR_TRANSPARENTBLT) {
     if (IsParsing()) {
-      EMRBITBLT BitBlt;
+      if (recordType == EMR_BITBLT) {
+        EMRBITBLT BitBlt;
+      } else if (recordType == EMR_STRETCHBLT) {
+        EMRSTRETCHBLT StretchBlt;
+      } else {
+        EMRTRANSPARENTBLT TransparentBlt;
+      }
     } else {
       local int previousBitBltSequenceEvilState = SetEvilBit(false);
-      // 144-byte EMR_BITBLT: 100 fixed bytes, a 40-byte BITMAPINFOHEADER at
-      // +100, and one 32-bit BI_RGB pixel at +140. No color table.
+      // All three records carry a 40-byte bitmap header and one four-byte row.
       struct {
         local int64 recordStart = FTell();
-        DWORD iType = { EMR_BITBLT };
-        DWORD nSize = { 144 };
+        local uint fixedSize = 100;
+        if (recordType != EMR_BITBLT) {
+          fixedSize = 108; // Additional source width and height.
+        }
+        DWORD iType = { recordType };
+        DWORD nSize = { fixedSize + 44 };
         // Device bounds for the one-pixel destination at 40,60.
         LONG rclBoundsLeft   = { 40 };
         LONG rclBoundsTop    = { 60 };
@@ -5019,7 +5031,11 @@ for (recCnt = 0; recCnt < EmfHeader.nRecords - 2; recCnt++) {
         LONG yDest  = { 60 };
         LONG cxDest = { 1 };
         LONG cyDest = { 1 };
-        DWORD BitBltRasterOperation = { 0x00CC0020 }; // SRCCOPY needs the source.
+        if (recordType == EMR_TRANSPARENTBLT) {
+          DWORD TransparentColor = { 0 }; // Black key keeps the red pixel visible.
+        } else {
+          DWORD BitBltRasterOperation = { 0x00CC0020 }; // SRCCOPY.
+        }
         LONG xSrc = { 0 };
         LONG ySrc = { 0 };
         // Identity XFORM [1,0,0,1,0,0] as IEEE-754 bits for the integer parser.
@@ -5031,10 +5047,14 @@ for (recCnt = 0; recCnt < EmfHeader.nRecords - 2; recCnt++) {
         DWORD xformDy  = { 0x00000000 };
         DWORD BkColorSrc = { 0 };
         DWORD iUsageSrc  = { 0 };   // DIB_RGB_COLORS.
-        DWORD offBmiSrc  = { 100 };
+        DWORD offBmiSrc  = { fixedSize };
         DWORD cbBmiSrc   = { 40 };
-        DWORD offBitsSrc = { 140 };
+        DWORD offBitsSrc = { fixedSize + 40 };
         DWORD cbBitsSrc  = { 4 };
+        if (recordType != EMR_BITBLT) {
+          LONG cxSrc = { 1 };
+          LONG cySrc = { 1 };
+        }
         Assert(FTell() - recordStart == offBmiSrc,
                "Source bitmap header must start at offBmiSrc.");
         // Source BITMAPINFOHEADER with no color table.
@@ -5042,9 +5062,17 @@ for (recCnt = 0; recCnt < EmfHeader.nRecords - 2; recCnt++) {
         LONG biWidth  = { 1 };
         LONG biHeight = { 1 };            // Bottom-up single row.
         WORD biPlanes = { 1 };
-        WORD biBitCount = { 32 };
-        DWORD biCompression = { BI_RGB }; // 0.
-        DWORD biSizeImage = { 4 };
+        if (recordType == EMR_TRANSPARENTBLT) {
+          WORD biBitCount = { 24 };
+        } else {
+          WORD biBitCount = { 32 };
+        }
+        DWORD biCompression = { BI_RGB };
+        if (recordType == EMR_BITBLT) {
+          DWORD biSizeImage = { 4 };
+        } else {
+          DWORD biSizeImage = { 0 }; // Optional for BI_RGB.
+        }
         LONG biXPelsPerMeter = { 0 };
         LONG biYPelsPerMeter = { 0 };
         DWORD biClrUsed = { 0 };
@@ -5053,22 +5081,23 @@ for (recCnt = 0; recCnt < EmfHeader.nRecords - 2; recCnt++) {
                "Source bitmap header length must match cbBmiSrc.");
         Assert(FTell() - recordStart == offBitsSrc,
                "Source pixels must start at offBitsSrc.");
-        // One 32-bit pixel: blue 0, green 0, red 255, unused byte 0.
-        UBYTE PixelBlue     = { 0 };
-        UBYTE PixelGreen    = { 0 };
-        UBYTE PixelRed      = { 255 };
-        UBYTE PixelReserved = { 0 };
+        // A red BGR pixel with row padding, or a red BGRX pixel.
+        UBYTE PixelBlue  = { 0 };
+        UBYTE PixelGreen = { 0 };
+        UBYTE PixelRed   = { 255 };
+        if (recordType == EMR_TRANSPARENTBLT) {
+          UBYTE RowPadding = { 0 };
+        } else {
+          UBYTE PixelReserved = { 0 };
+        }
         Assert(FTell() - recordStart - offBitsSrc == cbBitsSrc,
                "Source pixels must match cbBitsSrc.");
         Assert(FTell() - recordStart == nSize,
-               "BITBLT nSize must match the emitted record length.");
+               "Bitmap transfer size must match the emitted record length.");
         AssertValidEmfRecordSize(FTell() - recordStart);
       } BitBlt;
       SetEvilBit(previousBitBltSequenceEvilState);
     }
-
-  } else if (recordType == EMR_STRETCHBLT) {
-    EMRSTRETCHBLT StretchBlt;
 
   } else if (recordType == EMR_MASKBLT) {
     EMRMASKBLT MaskBlt;
@@ -5292,9 +5321,6 @@ for (recCnt = 0; recCnt < EmfHeader.nRecords - 2; recCnt++) {
 
   } else if (recordType == EMR_ALPHABLEND) {
     EMRALPHABLEND AlphaBlend;
-
-  } else if (recordType == EMR_TRANSPARENTBLT) {
-    EMRTRANSPARENTBLT TransparentBlt;
 
   } else if (recordType == EMR_GRADIENTFILL) {
     EMRGRADIENTFILL GradientFill;
