@@ -1782,27 +1782,149 @@ typedef struct tagEMRPOLYLINETO16 {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/c60ff127-2711-42d3-85d4-502ca2e4caef
  */
 typedef struct tagEMRPOLYPOLYGON {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD nPolys;
   DWORD cntPoints;
+  Assert((int64)nPolys * 4 + (int64)cntPoints * 8 <= (int64)nSize - 32,
+         "EMR_POLYPOLYGON counts and points exceed Size.");
   DWORD aPolyCounts[nPolys];
-  POINT aPoints[cntPoints];
+  Assert((int64)cntPoints * sizeof(POINTL) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
+  POINTL aPoints[cntPoints];
+
 } EMRPOLYPOLYGON;
+
+/** 2.3.5.29 EMR_POLYPOLYGON16 Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/96ad447f-25d6-4272-8d18-51b395e669c6
+ */
+typedef struct tagEMRPOLYPOLYGON16 {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  RECTL rclBounds;
+  // Input records keep their declared NumberOfPolygons, Count, and full
+  DWORD nPolys;
+  DWORD cntPoints;
+  local int64 polygonIndex;
+  local int64 polygonPointTotal = 0;
+
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredPolys = (int64)nPolys;
+    local int64 declaredCount = (int64)cntPoints;
+    Assert(declaredSize >= 32,
+           "EMR_POLYPOLYGON16 Size must cover its fixed fields.");
+    Assert(declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYPOLYGON16 Size cannot extend past the end of the file.");
+    Assert(declaredPolys * 4 + declaredCount * 4 <= declaredSize - 32,
+           "EMR_POLYPOLYGON16 polygon counts and points must fit within the record Size.");
+    // Sum the counts from the input bytes before declaring the array so the
+    for (polygonIndex = 0; polygonIndex < declaredPolys; polygonIndex++) {
+      polygonPointTotal += (int64)ReadUInt(FTell() + polygonIndex * 4);
+    }
+    Assert(polygonPointTotal == declaredCount,
+           "EMR_POLYPOLYGON16 polygon point counts must sum to Count.");
+    DWORD aPolyCounts[nPolys];
+
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+
+         "EMF point count exceeds the record size.");
+
+  POINTS aPoints[cntPoints];
+
+} EMRPOLYPOLYGON16;
 
 /** 2.3.5.30 EMR_POLYPOLYLINE Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e23f75fd-3af6-49f3-8c86-ef121ff61701
  */
 typedef struct tagEMRPOLYPOLYLINE {
-  EmfRecordType iType ;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
+  // Input records keep their declared NumberOfPolylines, Count, and full
   DWORD nPolys;
   DWORD cntPoints;
-  DWORD aPolyCounts[nPolys];
-  POINT aPoints[cntPoints];
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredPolys = (int64)nPolys;
+    local int64 declaredCount = (int64)cntPoints;
+    Assert(declaredSize >= 32,
+           "EMR_POLYPOLYLINE Size must cover its fixed fields.");
+    Assert(declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYPOLYLINE Size cannot extend past the end of the file.");
+    Assert(declaredPolys * 4 <= declaredSize - 32,
+           "EMR_POLYPOLYLINE aPolylinePointCount must fit within the record Size.");
+    Assert(declaredCount * 8 <= declaredSize - 32 - declaredPolys * 4,
+           "EMR_POLYPOLYLINE Count points must fit within the record Size.");
+    // Check the source DWORDs before declaring the parsed array. Each term is
+    // at most 0xFFFFFFFF; stop once the sum exceeds Count so the int64
+    // accumulator cannot overflow. Points beyond the sum are ignored.
+    local int64 polyCountsStart = FTell();
+    local int64 polyPointTotal = 0;
+    local int64 polyPointCount = 0;
+    local int64 polyIndex = 0;
+    for (polyIndex = 0; polyIndex < declaredPolys && polyPointTotal <= declaredCount; polyIndex++) {
+      polyPointCount = (int64)ReadUInt(polyCountsStart + polyIndex * 4);
+      Assert(polyPointCount >= 2,
+             "EMR_POLYPOLYLINE aPolylinePointCount values must be at least 2.");
+      polyPointTotal += polyPointCount;
+    }
+    Assert(polyPointTotal <= declaredCount,
+           "EMR_POLYPOLYLINE aPolylinePointCount values must not exceed Count.");
+    DWORD aPolyCounts[nPolys];
+
+  Assert((int64)cntPoints * sizeof(POINTL) <= (int64)nSize - (FTell() - recordStart),
+
+         "EMF point count exceeds the record size.");
+
+  POINTL aPoints[cntPoints];
+
 } EMRPOLYPOLYLINE;
+
+/** 2.3.5.31 EMR_POLYPOLYLINE16 Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a8b4cdfd-5039-4a56-b7cb-9458f819f23f
+ */
+typedef struct tagEMRPOLYPOLYLINE16 {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  RECTL rclBounds;
+  // Input records keep their declared NumberOfPolylines, Count, and full
+  DWORD nPolys;
+  DWORD cntPoints;
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredPolys = (int64)nPolys;
+    local int64 declaredCount = (int64)cntPoints;
+    Assert(declaredSize >= 32,
+           "EMR_POLYPOLYLINE16 Size must cover its fixed fields.");
+    Assert(declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYPOLYLINE16 Size cannot extend past the end of the file.");
+    Assert(declaredPolys * 4 <= declaredSize - 32,
+           "EMR_POLYPOLYLINE16 PolylinePointCount must fit within the record Size.");
+    Assert(declaredCount * 4 <= declaredSize - 32 - declaredPolys * 4,
+           "EMR_POLYPOLYLINE16 Count points must fit within the record Size.");
+    // Sum the source DWORDs before declaring the parsed array. Each term is at
+    // most 0xFFFFFFFF; stop once the sum exceeds Count so the int64
+    // accumulator cannot overflow.
+    local int64 polyCountsStart = FTell();
+    local int64 polyPointTotal = 0;
+    local int64 polyIndex = 0;
+    for (polyIndex = 0; polyIndex < declaredPolys && polyPointTotal <= declaredCount; polyIndex++) {
+      polyPointTotal += (int64)ReadUInt(polyCountsStart + polyIndex * 4);
+    }
+    Assert(polyPointTotal == declaredCount,
+           "EMR_POLYPOLYLINE16 PolylinePointCount values must sum to Count.");
+    DWORD aPolyCounts[nPolys];
+
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+
+         "EMF point count exceeds the record size.");
+
+  POINTS aPoints[cntPoints];
+
+} EMRPOLYPOLYLINE16;
 
 /** 2.3.5.32 EMR_POLYTEXTOUTA
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/d8b7ac21-76b8-4f9a-a7cc-05f9d2d5627e
@@ -2732,6 +2854,12 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
       break;
     case EMR_POLYLINETO16:
       EMRPOLYLINETO16 PolylineTo16;
+      break;
+    case EMR_POLYPOLYLINE16:
+      EMRPOLYPOLYLINE16 PolyPolyline16;
+      break;
+    case EMR_POLYPOLYGON16:
+      EMRPOLYPOLYGON16 PolyPolygon16;
       break;
     case EMR_POLYDRAW16:
       EMRPOLYDRAW16 PolyDraw16;
