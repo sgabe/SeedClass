@@ -607,15 +607,15 @@ typedef struct {
   DWORD cbPixelFormat;
   DWORD offPixelFormat;
   DWORD bOpenGL;
-} HeaderExtension1;
+} HeaderExtension1; // Extends the header from 88 to 100 bytes.
 
 /** 2.2.11 HeaderExtension2 Object
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/9e96e5cf-e949-49ae-baa8-3fffd948e588
  */
 typedef struct {
-  DWORD MicrometersX;
+  DWORD MicrometersX; // or szlMillimeters.cx * 1000
   DWORD MicrometersY;
-} HeaderExtension2;
+} HeaderExtension2; // Extends the header from 100 to 108 bytes.
 
 /** 2.2.12 LogBrushEx Object
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/6d790f8d-5165-4746-bac3-3443915c2071
@@ -711,6 +711,15 @@ typedef struct {
   DWORD checksum;
   DWORD index;
 } UniversalFontId;
+
+int64 Align4( int64 value ) {
+  return (value + 3) & ~3;
+}
+
+void AssertValidEmfRecordSize( int64 size ) {
+  Assert(size >= 8 && size <= 0xFFFFFFFF && (size & 3) == 0,
+         "EMF record Size must fit in a DWORD and be a multiple of 4 bytes.");
+}
 
 /** BITMAPINFOHEADER structure
  * https://docs.microsoft.com/en-us/previous-versions//dd183376(v=vs.85)
@@ -1120,48 +1129,73 @@ typedef struct tagEMRSELECTCLIPPATH {
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/3f47fde0-0e6b-40c1-87f3-f4129af03aa1
  */
 typedef struct {
-  local uint emrOffset = FTell();
+  local int64 recordStart = FTell();
   EmfRecordType iType;
   DWORD nSize;
   DWORD nPalEntries;
   DWORD offPalEntries;
-  if (nPalEntries) {
-    FSeek(emrOffset+offPalEntries);
-    LOGPALETTEENTRY paletteBuffer[nPalEntries];
+  if (nPalEntries > 0) {
+    if (offPalEntries >= 16 &&
+        (int64)nPalEntries * 4 <= (int64)nSize - 4 - offPalEntries) {
+      FSeek(recordStart + offPalEntries);
+      LOGPALETTEENTRY paletteBuffer[nPalEntries];
+    } else {
+      Warning("EMR_EOF palette offset/count is invalid; displaying raw buffer.");
+      if (nSize > 20) {
+        FSeek(recordStart + 16);
+        UBYTE RawPaletteBuffer[nSize - 20];
+      }
+    }
   }
+  FSeek(recordStart + nSize - 4);
   DWORD SizeLast;
 } EMREOF;
+
+typedef struct tagSIZEL_DEVICE {
+  LONG cx;
+  LONG cy;
+} SIZEL_DEVICE;
+
+typedef struct tagSIZEL_MILLIMETERS {
+  LONG cx;
+  LONG cy;
+} SIZEL_MILLIMETERS;
+
+int64 DeviceToFrame( int64 deviceCoordinate, int64 millimeters, int64 devicePixels ) {
+  // Round a non-negative reference-device pixel coordinate to the nearest .01 mm.
+  return (deviceCoordinate * millimeters * 200 + devicePixels) / (devicePixels * 2);
+}
 
 /** 2.3.4.2.1 EMR_HEADER Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/80c0684b-9a0e-4bdb-8d6d-0e5a9e9673e7
  */
 typedef struct {
-  EmfRecordType iType;     // Record type EMR_HEADER.
-  DWORD   nSize;           // Record size in bytes. This may be greater
-                           // than the sizeof(ENHMETAHEADER).
-  RECTL   rclBounds;       // Inclusive-inclusive bounds in device units.
-  RECTL   rclFrame;        // Inclusive-inclusive Picture Frame of 
-                           // metafile in .01 mm units. 
-  DWORD   dSignature;      // Signature.  Must be ENHMETA_SIGNATURE.
-  DWORD   nVersion;        // Version number.
-  DWORD   nBytes;          // Size of the metafile in bytes.
-  DWORD   nRecords;        // Number of records in the metafile.
-  WORD    nHandles;        // Number of handles in the handle table.
-                           // Handle index zero is reserved.
-  WORD    sReserved;       // Reserved.  Must be zero.
-  DWORD   nDescription;    // Number of chars in the unicode description string.
-                           // This is 0 if there is no description string.
-  DWORD   offDescription;  // Offset to the metafile description record.
-                           // This is 0 if there is no description string.
-  DWORD   nPalEntries;     // Number of entries in the metafile palette.
-  SIZEL   szlDevice;       // Size of the reference device in pixels. 
-  SIZEL   szlMillimeters;  // Size of the reference device in millimeters.
-  HeaderExtension1 EmfHeaderExtension1;
-  HeaderExtension2 EmfHeaderExtension2;
+  local int64 recordStart = FTell();
+
+  DWORD iType;                        // Record type EMR_HEADER.
+  DWORD nSize;
+  RECTL rclBounds;                                     // Inclusive-inclusive bounds in device units.
+  RECTL rclFrame;                                      // Inclusive-inclusive picture frame of metafile in .01 mm units.
+  DWORD dSignature;                   // EMF
+  DWORD nVersion;
+  DWORD nBytes;                                // Patched with the final metafile size.
+  DWORD nRecords;                      // Header + at least one body record + EOF.
+  WORD  nHandles;                         // Handle table contains reserved index zero only.
+  WORD  sReserved;
+  DWORD nDescription;                          // Number of chars in the unicode description string.
+  DWORD offDescription;                        // Offset to the metafile description record.
+  DWORD nPalEntries;                           // Number of entries in the metafile palette.
+  SIZEL_DEVICE szlDevice;                              // Size of the reference device in pixels.
+  SIZEL_MILLIMETERS szlMillimeters;                    // Size of the reference device in millimeters.
+  if (nSize >= 100)
+    HeaderExtension1 EmfHeaderExtension1;
+  if (nSize >= 108)
+    HeaderExtension2 EmfHeaderExtension2;
 } EMRHEADER;
 
 typedef struct {
-  WORD desc[EmfHeader.nDescription];
+  // nDescription includes the terminating UTF-16 NUL character(s).
+  WORD text[EmfHeader.nDescription];
 } EMRDESCRIPTION;
 
 
@@ -2103,10 +2137,73 @@ typedef struct {
 //------------------------------------------------
 
 
+//------------------------------------------------
+// EMF file traversal (native 010 Editor read-only template)
+//------------------------------------------------
+
 typedef struct {
-  local int _iType = ReadUInt(FTell());
-  
-  switch(_iType) {
+  EmfRecordType iType;
+  DWORD nSize;
+  if (nSize > 8)
+    UBYTE Data[nSize - 8];
+} EMRUNSUPPORTED;
+
+LittleEndian();
+
+// The original v0.8 generator always builds a 108-byte header. Input EMF
+// files can contain the 88-, 100-, or 108-byte header variants instead.
+if (FileSize() < 88) {
+  Warning("File is too short for an EMF header.");
+  return -1;
+}
+if (ReadUInt(4) < 88 || (ReadUInt(4) & 3) ||
+    (int64)ReadUInt(4) > FileSize()) {
+  Warning("Invalid header size before reading EMF header extensions.");
+  return -1;
+}
+EMRHEADER EmfHeader;
+if (EmfHeader.iType != EMR_HEADER || EmfHeader.dSignature != 0x464D4520) {
+  Warning("Invalid EMF record type or signature.");
+  return -1;
+}
+if (EmfHeader.nSize < 88 || (EmfHeader.nSize & 3) ||
+    (int64)EmfHeader.nSize > FileSize()) {
+  Warning("Invalid EMF header size.");
+  return -1;
+}
+if (EmfHeader.nRecords < 2 || EmfHeader.nRecords > FileSize() / 8) {
+  Warning("Invalid EMF record count.");
+  return -1;
+}
+if (EmfHeader.nDescription != 0 && EmfHeader.offDescription != 0) {
+  local int64 descStart = (int64)EmfHeader.offDescription;
+  local int64 descBytes = (int64)EmfHeader.nDescription * 2;
+  if (descStart >= 88 && descBytes <= (int64)EmfHeader.nSize - descStart) {
+    FSeek(descStart);
+    EMRDESCRIPTION EmfDescription;
+  } else
+    Warning("EMF header description has an invalid offset or size.");
+}
+FSeek(EmfHeader.nSize);
+
+local uint recordIndex;
+local int64 recordStart;
+local DWORD recordType;
+local DWORD recordSize;
+for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
+  recordStart = FTell();
+  if (recordStart + 8 > FileSize()) {
+    Warning("Truncated EMF record header.");
+    return -1;
+  }
+  recordType = ReadUInt(recordStart);
+  recordSize = ReadUInt(recordStart + 4);
+  if (recordSize < 8 || (recordSize & 3) ||
+      (int64)recordSize > FileSize() - recordStart) {
+    Warning("Invalid EMF record size.");
+    return -1;
+  }
+  switch (recordType) {
     case EMR_POLYBEZIER:
       EMRPOLYBEZIER PolyBezier;
       break;
@@ -2384,34 +2481,33 @@ typedef struct {
       EMRCREATECOLORSPACEW CreateColorSpaceW;
       break;
     default:
-      EmfRecordType iType;
-      DWORD nSize;
-      if (nSize > 8) {
-        DWORD dParm[((nSize-8)/4)];
-      };
+      EMRUNSUPPORTED Unsupported;
+      break;
   }
-
-} Record;
-
-LittleEndian();
-
-// Add EMF_HEADER record.
-EMRHEADER EmfHeader;
-
-// Add optional description record.
-if (EmfHeader.nDescription && EmfHeader.offDescription) {
-  FSeek(EmfHeader.offDescription);
-  EMRDESCRIPTION EmfDescription;
+  // Skip any unknown trailing bytes without misaligning the next record.
+  if (FTell() > recordStart + recordSize) {
+    Warning("EMF record contents exceed the declared record size.");
+    return -1;
+  }
+  FSeek(recordStart + recordSize);
 }
 
-// Start of additonal records (after EMR_HEADER).
-FSeek(EmfHeader.nSize);
-
-// Parse the number of records indicated in the header.
-local int recCnt = 0;
-for( recCnt = 0; recCnt < EmfHeader.nRecords - 2; recCnt++ ) {
-  Record record;
+if (FTell() + 20 > FileSize() || ReadUInt(FTell()) != EMR_EOF) {
+  Warning("Expected EMR_EOF after the declared body records.");
+  return -1;
 }
-
-// Close EMF records.
+local int64 eofStart = FTell();
+local DWORD eofSize = ReadUInt(eofStart + 4);
+if (eofSize < 20 || (eofSize & 3) || (int64)eofSize > FileSize() - eofStart) {
+  Warning("Invalid EMR_EOF record size.");
+  return -1;
+}
 EMREOF EmfEndOfFile;
+if (EmfEndOfFile.nSize < 20 || (EmfEndOfFile.nSize & 3) ||
+    (int64)EmfEndOfFile.nSize > FileSize() - eofStart) {
+  Warning("Invalid EMR_EOF record size.");
+  return -1;
+}
+FSeek(eofStart + EmfEndOfFile.nSize);
+if (EmfHeader.nBytes != FileSize())
+  Warning("EMF Header nBytes differs from the actual file length.");
