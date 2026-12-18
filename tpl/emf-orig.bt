@@ -650,6 +650,38 @@ typedef struct tagLOGPENEX {
   DWORD StyleEntry[NumStyleEntries];
 } LOGPENEX;
 
+/** 2.2.22 PixelFormatDescriptor Object
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/1db036d6-2da8-4b92-b4f8-e9cab8cc93b7
+ */
+typedef struct tagPIXELFORMATDESCRIPTOR {
+  WORD nSize;
+  WORD nVersion;
+  DWORD dwFlags; // DOUBLEBUFFER | DRAW_TO_WINDOW | SUPPORT_OPENGL
+  BYTE iPixelType;     // PFD_TYPE_RGBA
+  BYTE cColorBits;
+  BYTE cRedBits;
+  BYTE cRedShift;
+  BYTE cGreenBits;
+  BYTE cGreenShift;
+  BYTE cBlueBits;
+  BYTE cBlueShift;
+  BYTE cAlphaBits;
+  BYTE cAlphaShift;
+  BYTE cAccumBits;
+  BYTE cAccumRedBits;
+  BYTE cAccumGreenBits;
+  BYTE cAccumBlueBits;
+  BYTE cAccumAlphaBits;
+  BYTE cDepthBits;
+  BYTE cStencilBits;
+  BYTE cAuxBuffers;
+  BYTE iLayerType;
+  BYTE bReserved;
+  DWORD dwLayerMask;
+  DWORD dwVisibleMask;
+  DWORD dwDamageMask;
+} PIXELFORMATDESCRIPTOR;
+
 /** 2.2.26 TriVertex Object
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/33578509-8349-46b6-8f8f-107c3f70bace
  */
@@ -1212,6 +1244,40 @@ typedef struct tagEMRSELECTCLIPPATH {
 
 } EMRSELECTCLIPPATH;
 
+
+//------------------------------------------------
+// 3. Comment Record Types
+//------------------------------------------------
+
+/** 2.3.3.1 EMR_COMMENT Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e081b202-429d-4c34-b21c-a0ad501858a6
+ */
+typedef struct tagEMRCOMMENT {
+  local int64 recordStart = FTell();
+  local int64 recordOffset = FTell();
+
+  DWORD iType;
+  DWORD nSize;
+  DWORD dataSize;
+  BYTE privateData[dataSize];
+  BYTE alignmentPadding[Align4(dataSize) - dataSize];
+
+} EMRCOMMENT;
+
+// https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/929b78e1-b848-44a5-9fac-327cae5c2ae5
+typedef struct tagEMRCOMMENTEMFPLUS_EOF {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  DWORD DataSize;
+  DWORD CommentIdentifier; // "EMF+"
+
+  WORD  EmfPlusType; // EmfPlusEndOfFile
+  WORD  EmfPlusFlags;
+  DWORD EmfPlusSize;
+  DWORD EmfPlusDataSize;
+
+} EMRCOMMENTEMFPLUS_EOF;
 
 //------------------------------------------------
 // 2.3.4. Control Record Types
@@ -2096,35 +2162,55 @@ typedef struct tagEMRSTROKEPATH {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/86405bb1-cc2c-42bc-9e0f-28874f208d98
  */
 typedef struct tagEMRDRAWESCAPE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   MetafileEscapes iEscape;
   DWORD cjln;
   BYTE data[cjln];
+
 } EMRDRAWESCAPE;
 
 /** 6.2 EMR_EXTESCAPE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a31ef1e7-54ba-41ae-b79d-e6fd102dc6b1
  */
 typedef struct tagEMREXTESCAPE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   MetafileEscapes iEscape;
   DWORD cjln;
   BYTE data[cjln];
+
 } EMREXTESCAPE;
 
 /** 6.3 EMR_NAMEDESCAPE
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/125759e0-c839-4dc1-b5fb-e014e7e1159e
  */
 typedef struct tagEMRNAMEDESCAPE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+  Assert(nSize >= 20 &&
+         (int64)nSize <= FileSize() - recordStart,
+         "EMR_NAMEDESCAPE fixed fields exceed its record or file.");
   MetafileEscapes iEscape;
-  DWORD cjDriver;
-  DWORD cjln;
-  WORD driverName;
-  BYTE data[cjln];
+
+    DWORD cjDriver;
+    DWORD cjln;
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredEscapeBytes = (int64)cjDriver + (int64)cjln;
+    if (declaredEscapeBytes <= declaredSize - 20) {
+      BYTE DriverName[cjDriver];
+      BYTE data[cjln];
+    } else {
+      Warning("EMR_NAMEDESCAPE DriverName/Data lengths exceed Size; displaying raw payload.");
+      if (nSize > 20) {
+        FSeek(recordStart + 20);
+        UBYTE RawEscapeData[nSize - 20];
+      }
+    }
+
 } EMRNAMEDESCAPE;
 
 
@@ -2449,23 +2535,27 @@ typedef struct tagEMRSETPALETTEENTRIES {
 /** 9.1 EMR_GLSBOUNDEDRECORD
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/cb5036da-c79d-4aae-b1c0-a48361447a0b
  */
-typedef struct tagEMRGLSBOUNDEDRECORD {
-  EmfRecordType iType;
-  DWORD nSize;
-  RECTL rclBounds;
+typedef struct tagEMRGLSRECORD {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   DWORD cbData;
-  BYTE Data[cbData];
-} EMRGLSBOUNDEDRECORD;
+  BYTE  Data[cbData];
+
+} EMRGLSRECORD;
 
 /** 9.2 EMR_GLSRECORD
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/4f2e2512-0c5d-468b-bb81-484cb1d4aa89
  */
-typedef struct tagEMRGLSRECORD {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRGLSBOUNDEDRECORD {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+  RECTL rclBounds;
   DWORD cbData;
-  BYTE Data[cbData];
-} EMRGLSRECORD;
+  BYTE  Data[cbData];
+
+} EMRGLSBOUNDEDRECORD;
 
 
 //------------------------------------------------
@@ -2597,6 +2687,17 @@ typedef struct {
   EmfRecordType iType;
   DWORD nSize;
 } EMRSAVEDC;
+
+/** 2.3.11.5 EMR_PIXELFORMAT Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/ba9aa909-eb05-4d2f-a51b-10cb6df68a54
+ */
+typedef struct tagEMRPIXELFORMAT {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  PIXELFORMATDESCRIPTOR pfd;
+
+} EMRPIXELFORMAT;
 
 /** 2.3.11.6 EMR_RESTOREDC Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/efa2f180-4c7e-4a7b-b4ef-a1d06a0ce89f
@@ -2892,6 +2993,9 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
     case EMR_DELETEOBJECT:
       EMRDELETEOBJECT DeleteObject;
       break;
+    case EMR_PIXELFORMAT:
+      EMRPIXELFORMAT PixelFormat;
+      break;
     case EMR_ANGLEARC:
       EMRANGLEARC AngleArc;
       break;
@@ -2972,6 +3076,9 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
       break;
     case EMR_ABORTPATH:
       EMRABORTPATH AbortPath;
+      break;
+    case EMR_COMMENT:
+      EMRCOMMENT Comment;
       break;
     case EMR_FILLRGN:
       EMRFILLRGN FillRgn;
