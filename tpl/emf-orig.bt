@@ -572,6 +572,24 @@ typedef struct _BLENDFUNCTION {
   BYTE AlphaFormat;
 } BLENDFUNCTION;
 
+/** 2.2.2 ColorAdjustment Object
+ * https://learn.microsoft.com/en-my/openspecs/windows_protocols/ms-emf/71d7f4d0-b645-4de8-a558-8a2e0fc596cb
+ */
+typedef struct tagCOLORADJUSTMENT {
+  WORD  Size; // 24 bytes, the size of this object.
+  WORD  Values; // No CA_NEGATIVE or CA_LOG_FILTER.
+  WORD  IlluminantIndex; // ILLUMINANT_DEVICE_DEFAULT.
+  WORD  RedGamma;
+  WORD  GreenGamma;
+  WORD  BlueGamma;
+  WORD  ReferenceBlack;
+  WORD  ReferenceWhite;
+  SHORT Contrast;
+  SHORT Brightness;
+  SHORT Colorfulness;
+  SHORT RedGreenTint;
+} COLORADJUSTMENT;
+
 /** 2.2.5 EmrText Object
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/dd585d0a-5d7c-4034-963a-1141af836972
  */
@@ -2666,26 +2684,32 @@ typedef struct tagEMRINVERTRGN {
 /** 11.4 EMR_MOVETOEX Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/8ae57e5a-22e3-4352-98ca-09628f47c693
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRMOVETOEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   POINTL Offset;
+
 } EMRMOVETOEX;
 
 /** 11. EMR_REALIZEPALETTE Record
  *
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRREALIZEPALETTE {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRREALIZEPALETTE;
 
 /** 11. EMR_SAVEDC Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emfplus/d3420f26-25b4-4adf-9995-f07d941a3bdc
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSAVEDC {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRSAVEDC;
 
 /** 2.3.11.5 EMR_PIXELFORMAT Record
@@ -2702,131 +2726,305 @@ typedef struct tagEMRPIXELFORMAT {
 /** 2.3.11.6 EMR_RESTOREDC Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/efa2f180-4c7e-4a7b-b4ef-a1d06a0ce89f
  */
-typedef struct {
-  EmfRecordType iType;
+typedef struct tagEMRRESTOREDC {
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
-  DWORD SavedDC;
+  LONG SavedDC; // Restore the most recently saved device context.
+
+    Assert(SavedDC < 0,
+           "EMR_RESTOREDC SavedDC must be negative.");
+
+
 } EMRRESTOREDC;
+
+
+
+/** 2.3.11.7 EMR_SCALEVIEWPORTEXTEX Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/469e353c-4209-4919-a5aa-9331b60765ed
+ */
+typedef struct tagEMRSCALEVIEWPORTEXTEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  LONG xNum;
+  LONG xDenom;
+  LONG yNum;
+  LONG yDenom;
+
+} EMRSCALEVIEWPORTEXTEX;
+
+/** 2.3.11.8 EMR_SCALEWINDOWEXTEX Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/01698f29-bbcb-4100-9bad-0fd52c33b0da
+ */
+typedef struct tagEMRSCALEWINDOWEXTEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  LONG xNum;
+  LONG xDenom;
+  LONG yNum;
+  LONG yDenom;
+
+} EMRSCALEWINDOWEXTEX;
+
+/** 2.3.11.9 EMR_SETARCDIRECTION Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/83a955e6-13b8-4720-a521-542e3dd91cba
+ */
+typedef struct tagEMRSETARCDIRECTION {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  ArcDirection eArcDirection;
+
+} EMRSETARCDIRECTION;
 
 /** 11.10 EMR_SETBKCOLOR Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/24f40952-62d4-40b0-ba40-aad8fb4fc421
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETBKCOLOR {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   COLORREF crColor;
+
 } EMRSETBKCOLOR;
 
 /** 11.11 EMR_SETBKMODE Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/7c584a42-b6dd-47b8-a0b6-f529133292f4
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETBKMODE {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   BackgroundMode iBackgroundMode;
+
 } EMRSETBKMODE;
+
+
+
+/** 2.3.11.12 EMR_SETBRUSHORGEX Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b02ab7ee-4c88-4bf2-9ce9-9100636d86be
+ */
+typedef struct tagEMRSETBRUSHORGEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  POINTL Origin;
+
+} EMRSETBRUSHORGEX;
+
+/** 2.3.11.13 EMR_SETCOLORADJUSTMENT Record
+ * https://learn.microsoft.com/de-at/%20openspecs/windows_protocols/ms-emf/81b3cd7c-ed67-42aa-ab98-47b99d697231
+ */
+typedef struct tagEMRSETCOLORADJUSTMENT {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  COLORADJUSTMENT ColorAdjustment; // 8 fixed bytes + 24 bytes = 32-byte record.
+
+} EMRSETCOLORADJUSTMENT;
 
 /** 11.19 EMR_SETMAPMODE Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/aa4ad35d-fa42-4a4f-959a-8b41304e1b05
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETMAPMODE {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   MapMode iMapMode;
+
 } EMRSETMAPMODE;
+
+
+
+/** 2.3.11.14 EMR_SETICMMODE Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a7c9d483-4a24-4058-8dc1-b5e0809ea758
+ */
+typedef struct tagEMRSETICMMODE {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  ICMMode eICMMode;
+
+} EMRSETICMMODE;
+
+/** 2.3.11.17 EMR_SETLAYOUT Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/dcb69f9d-6f69-466a-af1e-6f505d86cc67
+ */
+typedef struct tagEMRSETLAYOUT {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  Layout LayoutMode;
+
+} EMRSETLAYOUT;
+
+/** 2.3.11.20 EMR_SETMAPPERFLAGS Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/6647abf7-bd70-43ef-8766-1a6e06ed2f03
+ */
+typedef struct tagEMRSETMAPPERFLAGS {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  DWORD Flags;
+
+} EMRSETMAPPERFLAGS;
 
 /** 2.3.11.21 EMR_SETMITERLIMIT Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/2637d0d0-92dd-48e8-be5e-6400b4d1fc5e
  */
 typedef struct {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
-  FLOAT eMiterLimit;
+  DWORD MiterLimit;
+
 } EMRSETMITERLIMIT;
 
 /** 2.3.11.22 EMR_SETPOLYFILLMODE Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e8799c80-fe74-45c1-bf6d-3eb78edd4ed2
  */
 typedef struct {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   PolygonFillMode iPolygonFillMode;
+
 } EMRSETPOLYFILLMODE;
+
+
+
+/** 2.3.11.23 EMR_SETROP2 Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/cedee7e0-4e66-47b6-ae1d-816e1e319786
+ */
+typedef struct tagEMRSETROP2 {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  BinaryRasterOperation ROP2Mode;
+
+} EMRSETROP2;
 
 /** 11.24 EMR_SETSTRETCHBLTMODE Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/ff00ab98-6e2c-4eca-b664-04ab2956b6a5
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETSTRETCHBLTMODE {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   StretchMode iStretchMode;
+
 } EMRSETSTRETCHBLTMODE;
 
 /** 11.25 EMR_SETTEXTALIGN Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a49bb565-a583-41da-8d4a-8a0314b3e397
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETTEXTALIGN {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+  // One horizontal and one vertical TextAlignmentMode flag.
   DWORD iTexAlignmentMode;
 } EMRSETTEXTALIGN;
 
 /** 11.25 EMR_SETTEXTCOLOR Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/1ae5c616-cf8e-4f5d-a7c3-bfc1f70ece28
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETTEXTCOLOR {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   COLORREF crColor;
+
 } EMRSETTEXTCOLOR;
+
+
+
+/** 2.3.11.27 EMR_SETTEXTJUSTIFICATION Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/edbc2be0-1da0-45d6-9c05-677cbcaa2d47
+ */
+typedef struct tagEMRSETTEXTJUSTIFICATION {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  LONG nBreakExtra;
+  LONG nBreakCount;
+
+} EMRSETTEXTJUSTIFICATION;
 
 /** 11.28 EMR_SETVIEWPORTEXTEX Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a71486a3-9ebd-43e3-819f-5318a58b70d5
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETVIEWPORTEXTEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   SIZEL szlExtent;
+
 } EMRSETVIEWPORTEXTEX;
 
 /** 11.29 EMR_SETVIEWPORTORGEX Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b8948947-3f8d-4add-a4b8-e572e8f90506
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETVIEWPORTORGEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   POINTL ptlOrigin;
+
 } EMRSETVIEWPORTORGEX;
 
 /** 11.30 EMR_SETWINDOWEXTEX Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/19521483-60b5-49b8-b58c-4b5d1b6cf839
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETWINDOWEXTEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   SIZEL szlExtent;
+
 } EMRSETWINDOWEXTEX;
 
 /** 11.31 EMR_SETWINDOWORGEX Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/952803a9-3d5c-4c83-a258-558bc1123bdb
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETWINDOWORGEX {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   POINTL ptlOrigin;
+
 } EMRSETWINDOWORGEX;
+
 
 //------------------------------------------------
 // 12. Transform Record Types
 //------------------------------------------------
 
+
+
+/** 2.3.12.1 EMR_MODIFYWORLDTRANSFORM Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/c70b85e5-8c31-418f-a7b8-349e417e0f76
+ */
+typedef struct tagEMRMODIFYWORLDTRANSFORM {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  XFORM Xform;
+  ModifyWorldTransformMode eModifyWorldTransformMode;
+
+} EMRMODIFYWORLDTRANSFORM;
+
 /** 12.2 EMR_SETWORLDTRANSFORM Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/985724c0-4db1-48f0-b346-67288b3288cb
  */
-typedef struct {
-  EmfRecordType iType;
-  DWORD nSize;
+typedef struct tagEMRSETWORLDTRANSFORM {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   XFORM Xform;
+
 } EMRSETWORLDTRANSFORM;
 
 
@@ -2933,8 +3131,20 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
     case EMR_SETVIEWPORTORGEX:
       EMRSETVIEWPORTORGEX SetViewportOrgEx;
       break;
+    case EMR_SETBRUSHORGEX:
+      EMRSETBRUSHORGEX SetBrushOrgEx;
+      break;
+    case EMR_SCALEVIEWPORTEXTEX:
+      EMRSCALEVIEWPORTEXTEX ScaleViewportExtEx;
+      break;
+    case EMR_SCALEWINDOWEXTEX:
+      EMRSCALEWINDOWEXTEX ScaleWindowExtEx;
+      break;
     case EMR_SETPIXELV:
       EMRSETPIXELV SetPixelV;
+      break;
+    case EMR_SETMAPPERFLAGS:
+      EMRSETMAPPERFLAGS SetMapperFlags;
       break;
     case EMR_SETMAPMODE:
       EMRSETMAPMODE SetMapMode;
@@ -2945,14 +3155,23 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
     case EMR_SETPOLYFILLMODE:
       EMRSETPOLYFILLMODE SetPolyFillMode;
       break;
+    case EMR_SETROP2:
+      EMRSETROP2 SetRop2;
+      break;
     case EMR_SETSTRETCHBLTMODE:
       EMRSETSTRETCHBLTMODE SetStretchMode;
       break;
     case EMR_SETTEXTALIGN:
       EMRSETTEXTALIGN SetTextAlign;
       break;
+    case EMR_SETCOLORADJUSTMENT:
+      EMRSETCOLORADJUSTMENT SetColorAdjustment;
+      break;
     case EMR_SETTEXTCOLOR:
       EMRSETTEXTCOLOR SetTextColor;
+      break;
+    case EMR_SETTEXTJUSTIFICATION:
+      EMRSETTEXTJUSTIFICATION SetTextJustification;
       break;
     case EMR_SETBKCOLOR:
       EMRSETBKCOLOR SetBkColor;
@@ -2980,6 +3199,9 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
       break;
     case EMR_SETWORLDTRANSFORM:
       EMRSETWORLDTRANSFORM SetWorldTranform;
+      break;
+    case EMR_MODIFYWORLDTRANSFORM:
+      EMRMODIFYWORLDTRANSFORM ModifyWorldTransform;
       break;
     case EMR_SELECTOBJECT:
       EMRSELECTOBJECT SelectObject;
@@ -3041,11 +3263,20 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
     case EMR_ARCTO:
       EMRARCTO ArcTo;
       break;
+    case EMR_SETARCDIRECTION:
+      EMRSETARCDIRECTION SetArcDirection;
+      break;
     case EMR_POLYDRAW:
       EMRPOLYDRAW PolyDraw;
       break;
     case EMR_SETMITERLIMIT:
       EMRSETMITERLIMIT SetMiterLimit;
+      break;
+    case EMR_SETICMMODE:
+      EMRSETICMMODE SetIcmMode;
+      break;
+    case EMR_SETLAYOUT:
+      EMRSETLAYOUT SetLayout;
       break;
     case EMR_BEGINPATH:
       EMRBEGINPATH BeginPath;
