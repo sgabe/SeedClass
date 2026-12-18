@@ -1307,65 +1307,82 @@ typedef struct {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/3b04a2e2-9ba5-477f-b79c-5710635d04b9
  */
 typedef struct tagEMRANGLEARC {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   POINT ptlCenter;
   DWORD nRadius;
   FLOAT eStartAngle;
   FLOAT eSweepAngle;
+
 } EMRANGLEARC;
 
 /** 2.3.5.2 EMR_ARC Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/3e148f19-7e75-43aa-9259-fda562f60315
  */
 typedef struct tagEMRARC {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBox;
   POINT ptlStart;
   POINT ptlEnd;
+
 } EMRARC;
 
 /** 2.3.5.3 EMR_ARCTO
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/51b4a890-bfd4-496e-bbd9-dbde9ad49d1c
  */
 typedef struct tagEMRARCTO {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBox;
   POINT ptlStart;
   POINT ptlEnd;
+
 } EMRARCTO;
 
 /** 2.3.5.4 EMR_CHORD
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b442d2fb-f92b-4103-aa7d-44f864f719d5
  */
 typedef struct tagEMRCHORD {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBox;
   POINT ptlStart;
   POINT ptlEnd;
+
 } EMRCHORD;
 
 /** 2.3.5.5 EMR_ELLIPSE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/d9462a32-d188-40e7-bf72-05614ec4ff18
  */
 typedef struct tagEMRELLIPSE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBox;
+
 } EMRELLIPSE;
+
+typedef enum <DWORD> {
+  FLOODFILLBORDER  = 0x00000000,
+  FLOODFILLSURFACE = 0x00000001
+} FLOODFILL;
 
 /** 2.3.5.6 EMR_EXTFLOODFILL
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/4f1b52ba-325a-4da8-bd5b-987c4a572e5f
  */
 typedef struct tagEMREXTFLOODFILL {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
-  POINT ptlStart;
+  POINTL ptlStart;
   COLORREF crColor;
-  DWORD iMode;
+  FLOODFILL iMode;
+
 } EMREXTFLOODFILL;
 
 /** 2.3.5.7 EMR_EXTTEXTOUTA
@@ -1430,9 +1447,11 @@ typedef struct {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/7cc0afcb-0693-4810-a3cb-b69c871ce473
  */
 typedef struct tagEMRFILLPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBounds;
+
 } EMRFILLPATH;
 
 /** 2.3.5.10 EMR_FILLRGN
@@ -1481,24 +1500,33 @@ typedef struct tagEMRFRAMERGN {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/1a3849c8-be6c-4d30-b5d3-f43b4c70ca0d
  */
 typedef struct tagEMRGRADIENTFILL {
+  local int64 recordStart = FTell();
   EmfRecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD nVer;
   DWORD nTri;
   GradientFill ulMode;
-  TRIVERTEX vObjects [nVer];
-  GRADIENT_RECT vIndexes[nTri];
-  DWORD vPadding[nTri];
+  Assert((int64)nVer * 16 + (int64)nTri * 12 <= (int64)nSize - 36,
+         "EMR_GRADIENTFILL vertices and indexes exceed Size.");
+  TRIVERTEX vertices[nVer];
+  if (ulMode == GRADIENT_FILL_TRIANGLE) {
+    struct { DWORD Vertex1; DWORD Vertex2; DWORD Vertex3; } triangles[nTri];
+  } else {
+    GRADIENT_RECT rectangles[nTri];
+    DWORD vertexPadding[nTri];
+  }
 } EMRGRADIENTFILL;
 
 /** 2.3.5.13 EMR_LINETO
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/9b3eccf9-4a55-4a9c-b0df-3c495e7b9a8c
  */
 typedef struct tagEMRLINETO {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   POINT ptl;
+
 } EMRLINETO;
 
 /** 2.3.5.14 EMR_PAINTRGN
@@ -1524,11 +1552,13 @@ typedef struct tagEMRPAINTRGN {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/c326f6b2-ae7e-447f-b8dc-02c703f054c3
  */
 typedef struct tagEMRPIE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL box;
   POINT start;
   POINT stop;
+
 } EMRPIE;
 
 /** 2.3.5.16 EMR_POLYBEZIER Record
@@ -1675,47 +1705,57 @@ typedef struct tagEMRPOLYTEXTOUTA {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/3c471238-0a02-4992-90a2-bfd2afd98f2a
  */
 typedef struct tagEMRRECTANGLE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBox;
+
 } EMRRECTANGLE;
 
 /** 2.3.5.35 EMR_ROUNDRECT
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/2e4f55a1-5f69-4a81-8329-423eeedb3812
  */
 typedef struct tagEMRROUNDRECT {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBox;
   SIZEL szlCorner;
+
 } EMRROUNDRECT;
 
 /** 2.3.5.36 EMR_SETPIXELV Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/21d44fb9-b3c7-4ce7-a402-7601f34d0cda
  */
 typedef struct tagEMRSETPIXELV {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   POINT ptlPixel;
   COLORREF crColor;
+
 } EMRSETPIXELV;
 
 /** 2.3.5.38 EMR_STROKEANDFILLPATH
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/2794792a-38b4-4d19-adec-28fc2a6273b2
  */
 typedef struct tagEMRSTROKEANDFILLPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBounds;
+
 } EMRSTROKEANDFILLPATH;
 
 /** 2.3.5.39 EMR_STROKEPATH
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/c8b86df6-7464-45b0-bca4-6ffab9174961
  */
 typedef struct tagEMRSTROKEPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBounds;
+
 } EMRSTROKEPATH;
 
 
@@ -2035,33 +2075,45 @@ typedef struct tagEMRGLSRECORD {
 //------------------------------------------------
 
 typedef struct tagEMRBEGINPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRBEGINPATH;
 
 typedef struct tagEMRENDPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRENDPATH;
 
 typedef struct tagEMRCLOSEFIGURE {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRCLOSEFIGURE;
 
 typedef struct tagEMRFLATTENPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRFLATTENPATH;
 
 typedef struct tagEMRWIDENPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRWIDENPATH;
 
 typedef struct tagEMRABORTPATH {
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+
 } EMRABORTPATH;
 
 
