@@ -1475,22 +1475,41 @@ typedef struct {
   DWORD nSize;
   DWORD nPalEntries = { 0 };       // Number of palette entries.
   DWORD offPalEntries = { 0 };     // Offset to the palette entries from the start of this record.
-  local int64 sizeLastPosition = FTell();
-  DWORD SizeLast;
+  if (IsParsing()) {
+    Assert(nSize >= 20 && (nSize & 3) == 0 && recordStart + nSize <= FileSize(),
+           "EMR_EOF size is invalid or extends beyond the file.");
+    Assert(recordStart + nSize == FileSize(),
+           "EMR_EOF must end the metafile.");
+    if (nPalEntries > 0) {
+      Assert(offPalEntries >= 16 && offPalEntries <= nSize - 4,
+             "EMR_EOF palette offset is invalid.");
+      Assert(nPalEntries <= (nSize - 4 - offPalEntries) / 4,
+             "EMR_EOF palette extends into SizeLast.");
+      FSeek(recordStart + offPalEntries);
+      LOGPALETTEENTRY PaletteEntries[nPalEntries];
+    }
+    FSeek(recordStart + nSize - 4);
+    DWORD SizeLast;
+    Assert(SizeLast == nSize, "EMR_EOF SizeLast must equal Size.");
+    FSeek(recordStart + nSize);
+  } else {
+    local int64 sizeLastPosition = FTell();
+    DWORD SizeLast;
 
-  // Backpatch Size and SizeLast from the measured DWORD-aligned EOF record length.
-  local int64 recordSize = FTell() - recordStart;
-  local uint paddingSize = Align4(recordSize) - recordSize;
-  BYTE EmrAlignmentPadding[paddingSize];
-  local int64 recordEnd = FTell();
-  AssertValidEmfRecordSize(recordEnd - recordStart);
-  FSeek(recordStart + 4);
-  local int previousEvilState = SetEvilBit(false);
-  DWORD nSize = { (DWORD)(recordEnd - recordStart) };
-  FSeek(sizeLastPosition);
-  DWORD SizeLast = { (DWORD)(recordEnd - recordStart) };
-  SetEvilBit(previousEvilState);
-  FSeek(recordEnd);
+    // Backpatch Size and SizeLast from the measured DWORD-aligned EOF record length.
+    local int64 recordSize = FTell() - recordStart;
+    local uint paddingSize = Align4(recordSize) - recordSize;
+    BYTE EmrAlignmentPadding[paddingSize];
+    local int64 recordEnd = FTell();
+    AssertValidEmfRecordSize(recordEnd - recordStart);
+    FSeek(recordStart + 4);
+    local int previousEvilState = SetEvilBit(false);
+    DWORD nSize = { (DWORD)(recordEnd - recordStart) };
+    FSeek(sizeLastPosition);
+    DWORD SizeLast = { (DWORD)(recordEnd - recordStart) };
+    SetEvilBit(previousEvilState);
+    FSeek(recordEnd);
+  }
   SetEvilBit(previousEOFEvilState);
 } EMREOF;
 
@@ -1536,20 +1555,44 @@ typedef struct {
   DWORD nPalEntries = { 0 };                           // Number of entries in the metafile palette.
   SIZEL_DEVICE szlDevice;                              // Size of the reference device in pixels.
   SIZEL_MILLIMETERS szlMillimeters;                    // Size of the reference device in millimeters.
-  HeaderExtension1 EmfHeaderExtension1;
-  HeaderExtension2 EmfHeaderExtension2;
-
-  local int64 recordSize = FTell() - recordStart;
-  local uint paddingSize = Align4(recordSize) - recordSize;
-  BYTE EmrAlignmentPadding[paddingSize];
-  local int64 recordEnd = FTell();
-  AssertValidEmfRecordSize(recordEnd - recordStart);
-  FSeek(recordStart + 4);
-  local int previousEvilState = SetEvilBit(false);
-  DWORD nSize = { (DWORD)(recordEnd - recordStart) };
   if (IsParsing()) {
-    // Preserve the picture frame declared by an input file.
+    Assert(nSize >= 88 && (nSize & 3) == 0 && recordStart + nSize <= FileSize(),
+           "EMR_HEADER size is invalid or extends beyond the file.");
+    local int64 headerSize = nSize;
+    if (offDescription >= 88 && offDescription <= nSize) {
+      if (nDescription <= (nSize - offDescription) / 2) {
+        headerSize = offDescription;
+      }
+    }
+    if (headerSize >= 100) {
+      local uint cbPixelFormat = ReadUInt(recordStart + 88);
+      local uint offPixelFormat = ReadUInt(recordStart + 92);
+      if (offPixelFormat >= 100 && offPixelFormat <= nSize &&
+          offPixelFormat < headerSize) {
+        if (cbPixelFormat <= nSize - offPixelFormat) {
+          headerSize = offPixelFormat;
+        }
+      }
+    }
+    if (headerSize >= 100) {
+      HeaderExtension1 EmfHeaderExtension1;
+    }
+    if (headerSize >= 108) {
+      HeaderExtension2 EmfHeaderExtension2;
+    }
   } else {
+    HeaderExtension1 EmfHeaderExtension1;
+    HeaderExtension2 EmfHeaderExtension2;
+
+    local int64 recordSize = FTell() - recordStart;
+    local uint paddingSize = Align4(recordSize) - recordSize;
+    BYTE EmrAlignmentPadding[paddingSize];
+    local int64 recordEnd = FTell();
+    AssertValidEmfRecordSize(recordEnd - recordStart);
+    FSeek(recordStart + 4);
+    local int previousEvilState = SetEvilBit(false);
+    DWORD nSize = { (DWORD)(recordEnd - recordStart) };
+
     // Convert the inclusive device bounds to the physical frame in .01 mm units.
     Assert(szlDevice.cx > 0 && szlDevice.cy > 0,
            "Reference device size must be positive.");
@@ -1558,9 +1601,9 @@ typedef struct {
     LONG rclFrameTop = { (LONG)DeviceToFrame(rclBounds.top, szlMillimeters.cy, szlDevice.cy) };
     LONG rclFrameRight = { (LONG)DeviceToFrame(rclBounds.right, szlMillimeters.cx, szlDevice.cx) };
     LONG rclFrameBottom = { (LONG)DeviceToFrame(rclBounds.bottom, szlMillimeters.cy, szlDevice.cy) };
+    SetEvilBit(previousEvilState);
+    FSeek(recordEnd);
   }
-  SetEvilBit(previousEvilState);
-  FSeek(recordEnd);
   SetEvilBit(previousHeaderEvilState); // Restore body generation and parsing policy.
 } EMRHEADER;
 
@@ -4420,7 +4463,7 @@ if (EmfHeader.nDescription) {
   }
 }
 
-if (EmfHeader.EmfHeaderExtension1.cbPixelFormat) {
+if (fixedHeaderEnd >= 100 && EmfHeader.EmfHeaderExtension1.cbPixelFormat) {
   if (EmfHeader.EmfHeaderExtension1.offPixelFormat) {
     local int64 pixelFormatStart =
         EmfHeader.EmfHeaderExtension1.offPixelFormat;
