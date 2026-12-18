@@ -575,21 +575,13 @@ typedef struct _BLENDFUNCTION {
 /** 2.2.5 EmrText Object
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/dd585d0a-5d7c-4034-963a-1141af836972
  */
-typedef struct {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
+typedef struct tagEMRTEXTA {
   POINT ptlReference;
   DWORD nChars;
   DWORD offString;
   DWORD fOptions;
   RECTL rcl;
   DWORD offDx;
-  if (nChars) {
-    FSeek(emrOffset+offString);
-    BYTE bStringBuffer[nChars];
-    FSeek(emrOffset+offDx);
-    DWORD OutputDx[nChars];
-  }
 } EMRTEXTA;
 
 /** 2.2.7 GradientRectangle Object
@@ -1389,58 +1381,58 @@ typedef struct tagEMREXTFLOODFILL {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/6b582a71-3c29-4fc6-a0f4-1f8a313739a1
  */
 typedef struct tagEMREXTTEXTOUTA {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
+  local int64 recordStart = FTell();
   EmfRecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD iGraphicsMode;
   FLOAT exScale;
   FLOAT eyScale;
-  struct {
-    POINT ptlReference;
-    DWORD nChars;
-    DWORD offString;
-    DWORD fOptions;
-    RECTL rcl;
-    DWORD offDx;
-    if (nChars) {
-      FSeek(emrOffset+offString);
-      BYTE bStringBuffer[nChars];
-      FSeek(emrOffset+offDx);
-      DWORD OutputDx[nChars];
+  EMRTEXTA aEmrText;
+  if (aEmrText.nChars > 0) {
+    Assert(aEmrText.offString >= 76 &&
+           (int64)aEmrText.offString + aEmrText.nChars <= nSize,
+           "EMR_EXTTEXTOUTA string extends beyond the record.");
+    FSeek(recordStart + aEmrText.offString);
+    BYTE TextString[aEmrText.nChars];
+    if (aEmrText.offDx != 0) {
+      local int64 dxCount = (int64)aEmrText.nChars *
+                            ((aEmrText.fOptions & 0x2000) ? 2 : 1);
+      Assert((int64)aEmrText.offDx + dxCount * 4 <= nSize,
+             "EMR_EXTTEXTOUTA Dx array extends beyond the record.");
+      FSeek(recordStart + aEmrText.offDx);
+      LONG OutputDx[dxCount];
     }
-  } aEmrText;
-  FSeek(emrOffset+nSize);
+  }
 } EMREXTTEXTOUTA;
 
 /** 2.3.5.8 EMR_EXTTEXTOUTW Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a59a79ac-328e-492d-a34d-e02727af6edf
  */
-typedef struct {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
+typedef struct tagEMREXTTEXTOUTW {
+  local int64 recordStart = FTell();
   EmfRecordType iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD iGraphicsMode;
   FLOAT exScale;
   FLOAT eyScale;
-  struct {
-    POINT ptlReference;
-    DWORD nChars;
-    DWORD offString;
-    DWORD fOptions;
-    RECTL rcl;
-    DWORD offDx;
-    if (nChars) {
-      FSeek(emrOffset+offString);
-      WORD bStringBuffer[nChars];
-      FSeek(emrOffset+offDx);
-      DWORD OutputDx[nChars];
+  EMRTEXTA wEmrText;
+  if (wEmrText.nChars > 0) {
+    Assert(wEmrText.offString >= 76 &&
+           (int64)wEmrText.offString + (int64)wEmrText.nChars * 2 <= nSize,
+           "EMR_EXTTEXTOUTW string extends beyond the record.");
+    FSeek(recordStart + wEmrText.offString);
+    WORD TextString[wEmrText.nChars];
+    if (wEmrText.offDx != 0) {
+      local int64 dxCount = (int64)wEmrText.nChars *
+                            ((wEmrText.fOptions & 0x2000) ? 2 : 1);
+      Assert((int64)wEmrText.offDx + dxCount * 4 <= nSize,
+             "EMR_EXTTEXTOUTW Dx array extends beyond the record.");
+      FSeek(recordStart + wEmrText.offDx);
+      LONG OutputDx[dxCount];
     }
-  } wEmrText;
-  FSeek(emrOffset+nSize);
+  }
 } EMREXTTEXTOUTW;
 
 /** 2.3.5.9 EMR_FILLPATH
@@ -1930,6 +1922,7 @@ typedef struct tagEMRPOLYPOLYLINE16 {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/d8b7ac21-76b8-4f9a-a7cc-05f9d2d5627e
  */
 typedef struct tagEMRPOLYTEXTOUTA {
+  local int64 recordStart = FTell();
   EmfRecordType iType;
   DWORD nSize;
   RECTL rclBounds;
@@ -1937,8 +1930,67 @@ typedef struct tagEMRPOLYTEXTOUTA {
   FLOAT exScale;
   FLOAT eyScale;
   LONG cStrings;
-  EMRTEXTA aemrtext[cStrings];
+  Assert(cStrings >= 0 && (int64)cStrings * 40 <= (int64)nSize - 40,
+         "PolyTextOut text descriptors exceed the record size.");
+  EMRTEXTA aEmrtext[cStrings];
+  local int textIndex;
+  local int64 dxCount;
+  for (textIndex = 0; textIndex < cStrings; textIndex++) {
+    if (aEmrtext[textIndex].nChars > 0) {
+      Assert(aEmrtext[textIndex].offString >= 40 + (int64)cStrings * 40 &&
+             (int64)aEmrtext[textIndex].offString +
+             (int64)aEmrtext[textIndex].nChars * 1 <= nSize,
+             "PolyTextOut text string extends beyond the record size.");
+      FSeek(recordStart + aEmrtext[textIndex].offString);
+      BYTE TextString[aEmrtext[textIndex].nChars];
+      if (aEmrtext[textIndex].offDx != 0) {
+        dxCount = (int64)aEmrtext[textIndex].nChars *
+                              ((aEmrtext[textIndex].fOptions & 0x2000) ? 2 : 1);
+        Assert((int64)aEmrtext[textIndex].offDx + dxCount * 4 <= nSize,
+               "PolyTextOut Dx array extends beyond the record size.");
+        FSeek(recordStart + aEmrtext[textIndex].offDx);
+        LONG OutputDx[dxCount];
+      }
+    }
+  }
 } EMRPOLYTEXTOUTA;
+
+/** 2.3.5.33 EMR_POLYTEXTOUTW
+ * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/d5c66e5a-f236-4c0a-ba4a-ca2ce8e2cf04
+ */
+typedef struct tagEMRPOLYTEXTOUTW {
+  local int64 recordStart = FTell();
+  EmfRecordType iType;
+  DWORD nSize;
+  RECTL rclBounds;
+  DWORD iGraphicsMode;
+  FLOAT exScale;
+  FLOAT eyScale;
+  LONG cStrings;
+  Assert(cStrings >= 0 && (int64)cStrings * 40 <= (int64)nSize - 40,
+         "PolyTextOut text descriptors exceed the record size.");
+  EMRTEXTA aEmrtext[cStrings];
+  local int textIndex;
+  local int64 dxCount;
+  for (textIndex = 0; textIndex < cStrings; textIndex++) {
+    if (aEmrtext[textIndex].nChars > 0) {
+      Assert(aEmrtext[textIndex].offString >= 40 + (int64)cStrings * 40 &&
+             (int64)aEmrtext[textIndex].offString +
+             (int64)aEmrtext[textIndex].nChars * 2 <= nSize,
+             "PolyTextOut text string extends beyond the record size.");
+      FSeek(recordStart + aEmrtext[textIndex].offString);
+      WORD TextString[aEmrtext[textIndex].nChars];
+      if (aEmrtext[textIndex].offDx != 0) {
+        dxCount = (int64)aEmrtext[textIndex].nChars *
+                              ((aEmrtext[textIndex].fOptions & 0x2000) ? 2 : 1);
+        Assert((int64)aEmrtext[textIndex].offDx + dxCount * 4 <= nSize,
+               "PolyTextOut Dx array extends beyond the record size.");
+        FSeek(recordStart + aEmrtext[textIndex].offDx);
+        LONG OutputDx[dxCount];
+      }
+    }
+  }
+} EMRPOLYTEXTOUTW;
 
 /** 2.3.5.34 EMR_RECTANGLE
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/3c471238-0a02-4992-90a2-bfd2afd98f2a
@@ -1974,6 +2026,44 @@ typedef struct tagEMRSETPIXELV {
   COLORREF crColor;
 
 } EMRSETPIXELV;
+
+/** 2.3.5.37 EMR_SMALLTEXTOUT Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/20eee81d-0bd4-42d1-a624-860adfe62358
+ */
+typedef struct tagEMRSMALLTEXTOUT {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  // records keep their declared options and counts.
+  LONG x;
+  LONG y;
+  DWORD cChars;
+  DWORD fuOptions; // ETO_NO_RECT, ETO_SMALL_CHARS clear.
+  DWORD iGraphicsMode; // GM_COMPATIBLE.
+  FLOAT exScale;
+  FLOAT eyScale;
+
+    if ((fuOptions & 0x00000100) == 0) {
+      RECTL Bounds;
+    }
+    local int64 declaredSize = (int64)nSize;
+    local int64 charSize = 2;
+    if (fuOptions & 0x00000200) {
+      charSize = 1; // ETO_SMALL_CHARS.
+    }
+    Assert(declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_SMALLTEXTOUT Size cannot extend past the end of the file.");
+    local int64 textByteCount = (int64)cChars * charSize;
+    Assert(textByteCount <= declaredSize - (FTell() - recordStart),
+           "EMR_SMALLTEXTOUT TextString must fit within the record Size.");
+    if (charSize == 1) {
+      BYTE TextString[cChars];
+    } else {
+      WORD TextString[cChars];
+    }
+
+
+} EMRSMALLTEXTOUT;
 
 /** 2.3.5.38 EMR_STROKEANDFILLPATH
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/2794792a-38b4-4d19-adec-28fc2a6273b2
@@ -2875,6 +2965,12 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
       break;
     case EMR_POLYTEXTOUTA:
       EMRPOLYTEXTOUTA PolyTextOutA;
+      break;
+    case EMR_POLYTEXTOUTW:
+      EMRPOLYTEXTOUTW PolyTextOutW;
+      break;
+    case EMR_SMALLTEXTOUT:
+      EMRSMALLTEXTOUT SmallTextOut;
       break;
     case EMR_CREATECOLORSPACE:
       EMRCREATECOLORSPACE CreateColorSpace;
