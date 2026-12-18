@@ -565,7 +565,7 @@ typedef enum <DWORD> {
 //------------------------------------------------
 
 // https://docs.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-blendfunction
-typedef struct {
+typedef struct _BLENDFUNCTION {
   BYTE BlendOp;
   BYTE BlendFlags;
   BYTE SourceConstantAlpha;
@@ -670,13 +670,14 @@ typedef struct _TRIVERTEX {
   WORD Alpha;
 } TRIVERTEX;
 
-// https://msdn.microsoft.com/en-us/library/windows/desktop/dd162938(v=vs.85).aspx
+
+// https://docs.microsoft.com/en-us/previous-versions/ms911013(v=msdn.10)
 typedef struct tagRGBQUAD {
-  BYTE rgbBlue;
-  BYTE rgbGreen;
-  BYTE rgbRed;
-  BYTE rgbReserved;
-} RGBQUAD;
+  UBYTE   rgbBlue;
+  UBYTE   rgbGreen;
+  UBYTE   rgbRed;
+  UBYTE   rgbReserved;
+} RGBQUAD <read=ReadRGBQUAD>;
 
 // https://docs.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-logpen
 typedef struct tagLOGPEN {
@@ -707,10 +708,20 @@ typedef struct tagREGIONDATA {
 /** 2.2.27 UniversalFontId Object
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/34502dab-22b4-4855-b9b2-88f00a4a0c52
  */
-typedef struct {
+typedef struct tagUniversalFontId {
   DWORD checksum;
   DWORD index;
 } UniversalFontId;
+
+//---------------------------------------------
+// Custom read functions for color types - this allows the
+// color to be displayed without having to open up the structure.
+
+string ReadRGBQUAD( RGBQUAD &a ) {
+  string s;
+  SPrintf( s, "#%02X%02X%02X%02X", a.rgbReserved, a.rgbRed, a.rgbGreen, a.rgbBlue );
+  return s;
+}
 
 int64 Align4( int64 value ) {
   return (value + 3) & ~3;
@@ -726,14 +737,14 @@ void AssertValidEmfRecordSize( int64 size ) {
  */
 typedef struct tagBITMAPINFOHEADER {
   DWORD biSize;
-  LONG  biWidth;
-  LONG  biHeight;
-  WORD  biPlanes;
-  WORD  biBitCount;
-  DWORD biCompression;
+  LONG biWidth;
+  LONG biHeight;
+  WORD biPlanes;
+  BitCount biBitCount;
+  Compression biCompression;
   DWORD biSizeImage;
-  LONG  biXPelsPerMeter;
-  LONG  biYPelsPerMeter;
+  LONG biXPelsPerMeter;
+  LONG biYPelsPerMeter;
   DWORD biClrUsed;
   DWORD biClrImportant;
 } BITMAPINFOHEADER;
@@ -743,25 +754,14 @@ typedef struct tagBITMAPINFOHEADER {
  */
 typedef struct tagBITMAPINFO {
   BITMAPINFOHEADER bmiHeader;
-
-  if (bmiHeader.biBitCount             == BI_BITCOUNT_1) { // 0x1
-    RGBQUAD bmiColors[2];
-  } else if (bmiHeader.biBitCount      == BI_BITCOUNT_2) { // 0x4
-    RGBQUAD bmiColors[16];
-  } else if (bmiHeader.biBitCount      == BI_BITCOUNT_3) { // 0x8
-    RGBQUAD bmiColors[256];
-  } else if (bmiHeader.biBitCount      == BI_BITCOUNT_4) { // 0x10
-    RGBQUAD bmiColors[1];
-  } else if (bmiHeader.biBitCount      == BI_BITCOUNT_5) { // 0x18
-    RGBQUAD bmiColors[1];
-  } else if (bmiHeader.biBitCount      == BI_BITCOUNT_6) { // 0x20
-    if (bmiHeader.biCompression        == BI_RGB) {
-      RGBQUAD bmiColors[1];
-    } else if (bmiHeader.biCompression == BI_BITFIELDS) {
-      RGBQUAD bmiColors[3];
-    }
+  // This standalone view is useful for simple 40-byte RGB bitmap headers.
+  // For EMF records, cbBmi* governs the complete BMI buffer instead.
+  if (bmiHeader.biSize == 40 && bmiHeader.biBitCount <= BI_BITCOUNT_3) {
+    local uint colorCount = bmiHeader.biClrUsed;
+    if (colorCount == 0)
+      colorCount = 1 << bmiHeader.biBitCount;
+    RGBQUAD bmiColors[colorCount];
   }
-
 } BITMAPINFO;
 
 
@@ -773,9 +773,9 @@ typedef struct tagBITMAPINFO {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/34e07d4f-aee6-4b63-a4bb-96996ad47669
  */
 typedef struct tagEMRALPHABLEND {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   LONG xDest;
@@ -787,31 +787,38 @@ typedef struct tagEMRALPHABLEND {
   LONG ySrc;
   XFORM xformSrc;
   COLORREF crBkColorSrc;
-  DIBColors iUsageSrc;
+  DWORD iUsageSrc;
   DWORD offBmiSrc;
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
   DWORD cbBitsSrc;
   LONG cxSrc;
   LONG cySrc;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
+
 } EMRALPHABLEND;
 
 /** 2.3.1.2 EMR_BITBLT Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/347d1c44-1847-47ec-8762-7059e9e9b185
  */
 typedef struct tagEMRBITBLT {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
-  DWORD nSize;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
+  DWORD	nSize;
   RECTL rclBounds;
   DWORD xDest;
   DWORD yDest;
@@ -827,23 +834,30 @@ typedef struct tagEMRBITBLT {
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
   DWORD cbBitsSrc;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
+
 } EMRBITBLT;
 
 /** 2.3.1.3 EMR_MASKBLT Records
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e6f715c0-d034-4eb3-952e-f8ee66adb9ed
  */
 typedef struct tagEMRMASKBLT {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   LONG xDest;
@@ -855,7 +869,7 @@ typedef struct tagEMRMASKBLT {
   LONG ySrc;
   XFORM xformSrc;
   COLORREF crBkColorSrc;
-  DIBColors iUsageSrc;
+  DWORD iUsageSrc;
   DWORD offBmiSrc;
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
@@ -867,31 +881,44 @@ typedef struct tagEMRMASKBLT {
   DWORD cbBmiMask;
   DWORD offBitsMask;
   DWORD cbBitsMask;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
-  if (cbBmiMask) {
-    FSeek(emrOffset+offBmiMask);
-    BITMAPINFO BmiMask;
+
+  if (cbBmiMask > 0) {
+    Assert(offBmiMask != 0 && (int64)offBmiMask + cbBmiMask <= nSize,
+           "MaskBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiMask);
+    UBYTE MaskBitmapInfo[cbBmiMask];
   }
-  if (cbBitsMask) {
-    FSeek(emrOffset+offBitsMask);
-    BYTE BitsMask[cbBitsMask];
+
+  if (cbBitsMask > 0) {
+    Assert(offBitsMask != 0 && (int64)offBitsMask + cbBitsMask <= nSize,
+           "MaskPixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsMask);
+    UBYTE MaskPixels[cbBitsMask];
   }
+
 } EMRMASKBLT;
 
 /** 2.3.1.4 EMR_PLGBLT Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b6c8b39d-42c7-4221-ab70-93f1e09b644e
  */
 typedef struct tagEMRPLGBLT {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   POINT aptlDest[3];
@@ -901,7 +928,7 @@ typedef struct tagEMRPLGBLT {
   LONG cySrc;
   XFORM xformSrc;
   COLORREF crBkColorSrc;
-  DIBColors iUsageSrc;
+  DWORD iUsageSrc;
   DWORD offBmiSrc;
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
@@ -913,31 +940,44 @@ typedef struct tagEMRPLGBLT {
   DWORD cbBmiMask;
   DWORD offBitsMask;
   DWORD cbBitsMask;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
-  if (cbBmiMask) {
-    FSeek(emrOffset+offBmiMask);
-    BITMAPINFO BmiMask;
+
+  if (cbBmiMask > 0) {
+    Assert(offBmiMask != 0 && (int64)offBmiMask + cbBmiMask <= nSize,
+           "MaskBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiMask);
+    UBYTE MaskBitmapInfo[cbBmiMask];
   }
-  if (cbBitsMask) {
-    FSeek(emrOffset+offBitsMask);
-    BYTE BitsMask[cbBitsMask];
+
+  if (cbBitsMask > 0) {
+    Assert(offBitsMask != 0 && (int64)offBitsMask + cbBitsMask <= nSize,
+           "MaskPixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsMask);
+    UBYTE MaskPixels[cbBitsMask];
   }
+
 } EMRPLGBLT;
 
 /** 2.3.1.5 EMR_SETDIBITSTODEVICE Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e8816cc6-35d2-43e6-8d88-d69cd342372e
  */
-typedef struct {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
+typedef struct tagEMRSETDIBITSTODEVICE {
+  local int64 recordStart = FTell();
+
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD xDest;
@@ -950,26 +990,33 @@ typedef struct {
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
   DWORD cbBitsSrc;
-  DIBColors iUsageSrc;
+  DWORD iUsageSrc;
   DWORD iStartScan;
   DWORD cScans;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
+
 } EMRSETDIBITSTODEVICE;
 
 /** 2.3.1.6 EMR_STRETCHBLT Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/0dd551f3-80f7-4852-89c2-9ddba803a192
  */
 typedef struct tagEMRSTRETCHBLT {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   LONG xDest;
@@ -981,63 +1028,76 @@ typedef struct tagEMRSTRETCHBLT {
   LONG ySrc;
   XFORM xformSrc;
   COLORREF crBkColorSrc;
-  DIBColors iUsageSrc;
+  DWORD iUsageSrc;
   DWORD offBmiSrc;
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
   DWORD cbBitsSrc;
   LONG cxSrc;
   LONG cySrc;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
+
 } EMRSTRETCHBLT;
 
 /** 2.3.1.7 EMR_STRETCHDIBITS Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/89c0d808-0dea-413f-be40-2e9e51fa36ac
  */
 typedef struct tagEMRSTRETCHDIBITS {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
+  local int64 recordStart = FTell();
   EmfRecordType iType;
   DWORD nSize;
   RECTL rclBounds;
-  DWORD xDest;
-  DWORD yDest;
-  DWORD xSrc;
-  DWORD ySrc;
-  DWORD cxSrc;
-  DWORD cySrc;
+  LONG xDest;
+  LONG yDest;
+  LONG xSrc;
+  LONG ySrc;
+  LONG cxSrc;
+  LONG cySrc;
   DWORD offBmiSrc;
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
   DWORD cbBitsSrc;
   DIBColors iUsageSrc;
   DWORD dwRop;
-  DWORD cxDest;
-  DWORD cyDest;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+  LONG cxDest;
+  LONG cyDest;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
+
 } EMRSTRETCHDIBITS;
 
 /** 2.3.1.8 EMR_TRANSPARENTBLT Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/aa216051-2dc0-4317-b343-525431cfa103
  */
 typedef struct tagEMRTRANSPARENTBLT {
-  local uint emrOffset = FTell();
-  FSeek(emrOffset);
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   LONG xDest;
@@ -1049,21 +1109,28 @@ typedef struct tagEMRTRANSPARENTBLT {
   LONG ySrc;
   XFORM xformSrc;
   COLORREF crBkColorSrc;
-  DIBColors iUsageSrc;
+  DWORD iUsageSrc;
   DWORD offBmiSrc;
   DWORD cbBmiSrc;
   DWORD offBitsSrc;
   DWORD cbBitsSrc;
   LONG cxSrc;
   LONG cySrc;
-  if (cbBmiSrc) {
-    FSeek(emrOffset+offBmiSrc);
-    BITMAPINFO BmiSrc;
+
+  if (cbBmiSrc > 0) {
+    Assert(offBmiSrc != 0 && (int64)offBmiSrc + cbBmiSrc <= nSize,
+           "SourceBitmapInfo extends beyond its EMF record.");
+    FSeek(recordStart + offBmiSrc);
+    UBYTE SourceBitmapInfo[cbBmiSrc];
   }
-  if (cbBitsSrc) {
-    FSeek(emrOffset+offBitsSrc);
-    BYTE BitsSrc[cbBitsSrc];
+
+  if (cbBitsSrc > 0) {
+    Assert(offBitsSrc != 0 && (int64)offBitsSrc + cbBitsSrc <= nSize,
+           "SourcePixels extends beyond its EMF record.");
+    FSeek(recordStart + offBitsSrc);
+    UBYTE SourcePixels[cbBitsSrc];
   }
+
 } EMRTRANSPARENTBLT;
 
 
