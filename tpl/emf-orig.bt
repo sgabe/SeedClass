@@ -73,11 +73,33 @@ typedef struct tagICEXYZTRIPLE {
 // 2.1 WMF Enumerations
 //------------------------------------------------
 
+/** 2.1.1.2 BinaryRasterOperation Enumeration
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/781a06bd-af9b-48b7-8e7d-d922de0f9c26
+ */
+typedef enum <DWORD> {
+  R2_BLACK       = 0x00000001,
+  R2_NOTMERGEPEN = 0x00000002,
+  R2_MASKNOTPEN  = 0x00000003,
+  R2_NOTCOPYPEN  = 0x00000004,
+  R2_MASKPENNOT  = 0x00000005,
+  R2_NOT         = 0x00000006,
+  R2_XORPEN      = 0x00000007,
+  R2_NOTMASKPEN  = 0x00000008,
+  R2_MASKPEN     = 0x00000009,
+  R2_NOTXORPEN   = 0x0000000A,
+  R2_NOP         = 0x0000000B,
+  R2_MERGENOTPEN = 0x0000000C,
+  R2_COPYPEN     = 0x0000000D,
+  R2_MERGEPENNOT = 0x0000000E,
+  R2_MERGEPEN    = 0x0000000F,
+  R2_WHITE       = 0x00000010
+} BinaryRasterOperation;
+
 /** 2.1.1.3 BitCount Enumeration
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/792153f4-1e99-4ec8-93cf-d171a5f33903
  */
-typedef enum {
-  BI_BITCOUNT_0 = 0x0000,
+typedef enum <WORD> {
+  //BI_BITCOUNT_0 = 0x0000,
   BI_BITCOUNT_1 = 0x0001, // Bitmap is monochrome.
   BI_BITCOUNT_2 = 0x0004, // Bitmap has a maximum of 16 colors.
   BI_BITCOUNT_3 = 0x0008, // Bitmap has a maximum of 256 colors.
@@ -89,50 +111,60 @@ typedef enum {
 /** 2.1.1.4 BrushStyle Enumeration
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/38e6de43-2cfe-428e-874e-391dbf74570c
  */
-typedef enum {
-  BS_SOLID   = 0,
-  BS_NULL    = 1,
-  BS_HATCHED = 2,
+typedef enum <DWORD> {
+  BS_SOLID   = 0x00000000,
+  BS_NULL    = 0x00000001,
+  BS_HATCHED = 0x00000002,
 } BrushStyle;
 
 /** 2.1.1.7 Compression Enumeration
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/4e588f70-bd92-4a6f-b77f-35d0feaf7a57
  */
-typedef enum {
-  BI_RGB       = 0x0,
-  BI_RLE8      = 0x1,
-  BI_RLE4      = 0x2,
-  BI_BITFIELDS = 0x3,
-  BI_JPEG      = 0x4,
-  BI_PNG       = 0x5,
-  BI_CMYK      = 0xB,
-  BI_CMYKRLE8  = 0xC,
-  BI_CMYKRLE4  = 0xD
+typedef enum <DWORD> {
+  BI_RGB       = 0x00000000,
+  BI_RLE8      = 0x00000001,
+  BI_RLE4      = 0x00000002,
+  BI_BITFIELDS = 0x00000003,
+  BI_JPEG      = 0x00000004,
+  BI_PNG       = 0x00000005,
+  BI_CMYK      = 0x0000000B,
+  BI_CMYKRLE8  = 0x0000000C,
+  BI_CMYKRLE4  = 0x0000000D
 } Compression;
 
 /** 2.1.1.11 GamutMappingIntent
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/9fec0834-607d-427d-abd5-ab240fb0db38
  */
-typedef enum {
+typedef enum <DWORD> {
   LCS_GM_ABS_COLORIMETRIC = 0x00000008,
   LCS_GM_BUSINESS         = 0x00000001,
   LCS_GM_GRAPHICS         = 0x00000002,
   LCS_GM_IMAGES           = 0x00000004
 } GamutMappingIntent;
 
-/** 2.1.1.14 LogicalColorSpace
+/** 2.1.1.13 Layout Enumeration
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/523c8784-561f-4b25-bdb9-630e0f71be0d
+ */
+typedef enum <DWORD> {
+  LAYOUT_LTR                             = 0x00000000,
+  LAYOUT_RTL                             = 0x00000001,
+  LAYOUT_BITMAPORIENTATIONPRESERVED      = 0x00000008,
+  LAYOUT_RTL_BITMAPORIENTATIONPRESERVED  = 0x00000009
+} Layout;
+
+/** 2.1.1.14 LogicalColorSpace Enumeration
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/eb4bbd50-b3ce-4917-895c-be31f214797f
  */
-typedef enum {
+typedef enum <DWORD> {
   LCS_CALIBRATED_RGB      = 0x00000000,
   LCS_sRGB                = 0x73524742,
   LCS_WINDOWS_COLOR_SPACE = 0x57696E20
 } LogicalColorSpace;
 
 /** 2.1.1.17 MetafileEscapes Enumeration
- * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/55961a7b-f6f6-4f0b-a76b-b4cf652bc86b
- */
-typedef enum {
+* https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/55961a7b-f6f6-4f0b-a76b-b4cf652bc86b
+*/
+typedef enum <DWORD> {
   NEWFRAME                      = 0x00000001,
   ABORTDOC                      = 0x00000002,
   NEXTBAND                      = 0x00000003,
@@ -213,9 +245,9 @@ typedef struct {
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/0a8def2e-0d65-4174-9f67-17c8f3341514
  */
 typedef struct tagLOGCOLORSPACEA {
-  DWORD lcsSignature;
+  DWORD lcsSignature; // "PSOC"
   DWORD lcsVersion;
-  DWORD lcsSize;
+  DWORD lcsSize; // 328 bytes
   LogicalColorSpace lcsCSType;
   GamutMappingIntent lcsIntent;
   CIEXYZTRIPLE lcsEndpoints;
@@ -225,7 +257,7 @@ typedef struct tagLOGCOLORSPACEA {
   CHAR lcsFilename[260];
 } LOGCOLORSPACEA;
 
-/** 2.2.2.12 LogColorSpaceW Object
+/** 2.2.2.12 LogColorSpaceW
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/87794877-4d83-40fa-98cb-9ffa20eed863
  */
 typedef struct tagLOGCOLORSPACEW {
@@ -244,17 +276,17 @@ typedef struct tagLOGCOLORSPACEW {
 /** 2.2.2.15 PointL Object
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/4eeaf09e-e41a-491c-93a1-7aec0afd4f96
  */
- typedef struct {
-  DWORD x;
-  DWORD y;
+typedef struct tagPOINTL {
+  LONG x;
+  LONG y;
 } POINTL;
 
 /** 2.2.2.16 PointS Object
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wmf/3066aeb3-12f5-4ed9-bf25-18c73a6e7175
  */
- typedef struct {
-  WORD x;
-  WORD y;
+typedef struct tagPOINTS {
+  SHORT x;
+  SHORT y;
 } POINTS;
 
 //------------------------------------------------
@@ -389,26 +421,34 @@ typedef enum {
   EMR_CREATECOLORSPACEW       = 0x7A
 } EmfRecordType;
 
+/** 2.1.2 ArcDirection Enumeration
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/9886c62f-1788-4118-894a-76d5a8733685
+ */
+typedef enum <DWORD> {
+  AD_COUNTERCLOCKWISE = 0x00000001,
+  AD_CLOCKWISE        = 0x00000002
+} ArcDirection;
+
 /** 2.1.4 BackgroundMode Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/2f57054c-2b69-4303-a6f8-5aacd401f759
  */
-typedef enum {
-  TRANSPARENT = 0x0001,
-  OPAQUE      = 0x0002
+typedef enum <DWORD> {
+  TRANSPARENT = 0x00000001,
+  OPAQUE      = 0x00000002
 } BackgroundMode;
 
 /** 2.1.6 ColorMatchToTarget Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b63c02c1-7644-4ef3-a496-3127621cb7b5
  */
-typedef enum {
-  COLORMATCHTOTARGET_NOTEMBEDDED = 0x0,
-  COLORMATCHTOTARGET_EMBEDDED    = 0x1
+typedef enum <DWORD> {
+  COLORMATCHTOTARGET_NOTEMBEDDED = 0x00000000,
+  COLORMATCHTOTARGET_EMBEDDED    = 0x00000001
 } ColorMatchToTarget;
 
 /** 2.1.7 ColorSpace Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/75da12f8-f437-48e8-8677-4b46e0045969
  */
-typedef enum {
+typedef enum <DWORD> {
   CS_ENABLE           = 0x00000001,
   CS_DISABLE          = 0x00000002,
   CS_DELETE_TRANSFORM = 0x00000003
@@ -417,58 +457,78 @@ typedef enum {
 /** 2.1.9 DIBColors Enumeration
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a5e722e3-891a-4a67-be1a-ed5a48a7fda1
  */
-typedef enum {
-  DIB_RGB_COLORS  = 0x00,
-  DIB_PAL_COLORS  = 0x01,
-  DIB_PAL_INDICES = 0x02
+typedef enum <DWORD> {
+  DIB_RGB_COLORS  = 0x00000000,
+  DIB_PAL_COLORS  = 0x00000001,
+  DIB_PAL_INDICES = 0x00000002
 } DIBColors;
 
 /** 2.1.15 GradientFill Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/699e75a0-28af-4d6f-b7aa-dc76e1b0001a
  */
-typedef enum {
-   GRADIENT_FILL_RECT_H   = 0x00000000,
-   GRADIENT_FILL_RECT_V   = 0x00000001,
-   GRADIENT_FILL_TRIANGLE = 0x00000002
+typedef enum <DWORD> {
+  GRADIENT_FILL_RECT_H   = 0x00000000,
+  GRADIENT_FILL_RECT_V   = 0x00000001,
+  GRADIENT_FILL_TRIANGLE = 0x00000002
 } GradientFill;
+
+/** 2.1.18 ICMMode Enumeration
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a7c9d483-4a24-4058-8dc1-b5e0809ea758
+ */
+typedef enum <DWORD> {
+  ICM_OFF            = 0x00000001,
+  ICM_ON             = 0x00000002,
+  ICM_QUERY          = 0x00000003,
+  ICM_DONE_OUTSIDEDC = 0x00000004
+} ICMMode;
 
 /** 2.1.21 MapMode Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/109d7955-767e-4955-a0e2-f8b5e14f757a
  */
-typedef enum {
-   MM_TEXT        = 0x01,
-   MM_LOMETRIC    = 0x02,
-   MM_HIMETRIC    = 0x03,
-   MM_LOENGLISH   = 0x04,
-   MM_HIENGLISH   = 0x05,
-   MM_TWIPS       = 0x06,
-   MM_ISOTROPIC   = 0x07,
-   MM_ANISOTROPIC = 0x08
+typedef enum <DWORD> {
+   MM_TEXT        = 0x00000001,
+   MM_LOMETRIC    = 0x00000002,
+   MM_HIMETRIC    = 0x00000003,
+   MM_LOENGLISH   = 0x00000004,
+   MM_HIENGLISH   = 0x00000005,
+   MM_TWIPS       = 0x00000006,
+   MM_ISOTROPIC   = 0x00000007,
+   MM_ANISOTROPIC = 0x00000008
 } MapMode;
+
+/** 2.1.24 ModifyWorldTransformMode Enumeration
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e6bb2996-195f-473f-80c6-9dc1afe474f9
+ */
+typedef enum <DWORD> {
+  MWT_IDENTITY      = 0x00000001,
+  MWT_LEFTMULTIPLY  = 0x00000002,
+  MWT_RIGHTMULTIPLY = 0x00000003,
+  MWT_SET           = 0x00000004
+} ModifyWorldTransformMode;
 
 /** 2.1.27 PolygonFillMode Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/879a1869-08ad-4977-83e8-09be265e2c7c
  */
-typedef enum {
-  ALTERNATE = 0x01,
-  WINDING   = 0x02
+typedef enum <DWORD> {
+  ALTERNATE = 0x00000001,
+  WINDING   = 0x00000002
 } PolygonFillMode;
 
 /** 2.1.29 RegionMode Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/b7f99f50-dd2f-4528-9624-f74140368019
  */
-typedef enum {
-  RGN_AND  = 0x01,
-  RGN_OR   = 0x02,
-  RGN_XOR  = 0x03,
-  RGN_DIFF = 0x04,
-  RGN_COPY = 0x05
- } RegionMode;
+typedef enum <DWORD> {
+  RGN_AND  = 0x00000001,
+  RGN_OR   = 0x00000002,
+  RGN_XOR  = 0x00000003,
+  RGN_DIFF = 0x00000004,
+  RGN_COPY = 0x00000005
+} RegionMode;
 
 /** 2.1.31 StockObject Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/d6dffd25-8615-42f8-aed1-309f1fe54ab2
  */
-typedef enum {
+typedef enum <DWORD> {
   WHITE_BRUSH         = 0x80000000,
   LTGRAY_BRUSH        = 0x80000001,
   GRAY_BRUSH          = 0x80000002,
@@ -493,11 +553,11 @@ typedef enum {
 /** 2.1.32 StretchMode Enumeration
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e72f20aa-2e2d-453f-9e95-eaef50b76e19
  */
-typedef enum {
-  STRETCH_ANDSCANS    = 0x01,
-  STRETCH_ORSCANS     = 0x02,
-  STRETCH_DELETESCANS = 0x03,
-  STRETCH_HALFTONE    = 0x04
+typedef enum <DWORD> {
+  STRETCH_ANDSCANS    = 0x00000001,
+  STRETCH_ORSCANS     = 0x00000002,
+  STRETCH_DELETESCANS = 0x00000003,
+  STRETCH_HALFTONE    = 0x00000004
 } StretchMode;
 
 //------------------------------------------------
