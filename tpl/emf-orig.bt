@@ -2101,402 +2101,288 @@ typedef struct {
 
 
 //------------------------------------------------
-// 13. Reserved Record Types
-//------------------------------------------------
-
-typedef struct tagEMRRESERVED107 {
-  EmfRecordType iType;
-  DWORD nSize;
-  DWORD ReservedData[8];
-} EMRRESERVED107;
-
-typedef struct tagEMRRESERVED117 {
-  EmfRecordType iType;
-  DWORD nSize;
-  DWORD ReservedData[8];
-} EMRRESERVED117;
 
 
 typedef struct {
   local int _iType = ReadUInt(FTell());
   
   switch(_iType) {
-    case EMR_POLYBEZIER         :     // 0x2
+    case EMR_POLYBEZIER:
       EMRPOLYBEZIER PolyBezier;
       break;
-
-    case EMR_POLYGON            :     // 0x3
+    case EMR_POLYGON:
       EMRPOLYGON Polygon;
       break;
-
-    case EMR_POLYLINE           :     // 0x4
+    case EMR_POLYLINE:
       EMRPOLYLINE Polyline;
       break;
-
-    case EMR_POLYBEZIERTO       :     // 0x5
+    case EMR_POLYBEZIERTO:
       EMRPOLYBEZIERTO PolyBezierTo;
       break;
-
-    case EMR_POLYLINETO         :     // 0x6
+    case EMR_POLYLINETO:
       EMRPOLYLINETO PolylineTo;
       break;
-
-    case EMR_POLYPOLYLINE       :     // 0x7
+    case EMR_POLYPOLYLINE:
       EMRPOLYPOLYLINE PolyPolyline;
       break;
-
-    case EMR_POLYPOLYGON        :     // 0x8
+    case EMR_POLYPOLYGON:
       EMRPOLYPOLYGON PolyPolygon;
       break;
-
-    case EMR_SETWINDOWEXTEX     :     // 0x9
+    case EMR_SETWINDOWEXTEX:
       EMRSETWINDOWEXTEX SetWindowExtEx;
       break;
-
-    case EMR_SETWINDOWORGEX     :     // 0xa
+    case EMR_SETWINDOWORGEX:
       EMRSETWINDOWORGEX SetWindowOrgEx;
       break;
-
-    case EMR_SETVIEWPORTEXTEX   :     // 0xb
+    case EMR_SETVIEWPORTEXTEX:
       EMRSETVIEWPORTEXTEX SetViewportExtEx;
       break;
-
-    case EMR_SETVIEWPORTORGEX   :     // 0xc
+    case EMR_SETVIEWPORTORGEX:
       EMRSETVIEWPORTORGEX SetViewportOrgEx;
-      break;    
-
-    case EMR_SETPIXELV          :     // 0xf
+      break;
+    case EMR_SETPIXELV:
       EMRSETPIXELV SetPixelV;
       break;
-      
-    case EMR_SETMAPMODE         :     // 0x11
+    case EMR_SETMAPMODE:
       EMRSETMAPMODE SetMapMode;
       break;
-
-    case EMR_SETBKMODE          :     // 0x12
+    case EMR_SETBKMODE:
       EMRSETBKMODE SetBkMode;
       break;
-
-    case EMR_SETPOLYFILLMODE    :     // 0x13
+    case EMR_SETPOLYFILLMODE:
       EMRSETPOLYFILLMODE SetPolyFillMode;
       break;
-
-    case EMR_SETSTRETCHBLTMODE  :     // 0x15
+    case EMR_SETSTRETCHBLTMODE:
       EMRSETSTRETCHBLTMODE SetStretchMode;
       break;
-
-    case EMR_SETTEXTALIGN       :     // 0x16
+    case EMR_SETTEXTALIGN:
       EMRSETTEXTALIGN SetTextAlign;
       break;
-      
-    case EMR_SETTEXTCOLOR       :     // 0x18
+    case EMR_SETTEXTCOLOR:
       EMRSETTEXTCOLOR SetTextColor;
       break;
-
-    case EMR_SETBKCOLOR         :     // 0x19
+    case EMR_SETBKCOLOR:
       EMRSETBKCOLOR SetBkColor;
       break;
-
-    case EMR_OFFSETCLIPRGN      :     // 0x1a
+    case EMR_OFFSETCLIPRGN:
       EMROFFSETCLIPRGN OffsetClipRgn;
       break;
-      
-    case EMR_MOVETOEX           :     // 0x1b
+    case EMR_MOVETOEX:
       EMRMOVETOEX MoveToEx;
       break;
-
-    case EMR_EXCLUDECLIPRECT    :     // 0x1d
+    case EMR_EXCLUDECLIPRECT:
       EMREXCLUDECLIPRECT ExcludeClipRect;
       break;
-
-    case EMR_INTERSECTCLIPRECT  :     // 0x1e
-      EMREXCLUDECLIPRECT InterSectClipRect;
+    case EMR_INTERSECTCLIPRECT:
+      EMRINTERSECTCLIPRECT InterSectClipRect;
       break;
-
-    case EMR_SAVEDC             :     // 0x21
+    case EMR_SAVEDC:
       EMRSAVEDC SaveDC;
       break;
-
-    case EMR_RESTOREDC          :     // 0x22
+    case EMR_RESTOREDC:
       EMRRESTOREDC RestoreDC;
       break;
-
-    case EMR_SETWORLDTRANSFORM  :     // 0x23
+    case EMR_SETWORLDTRANSFORM:
       EMRSETWORLDTRANSFORM SetWorldTranform;
       break;
-
-    case EMR_SELECTOBJECT       :     // 0x25
+    case EMR_SELECTOBJECT:
       EMRSELECTOBJECT SelectObject;
       break;
-
-    case EMR_CREATEPEN          :     // 0x26
+    case EMR_CREATEPEN:
       EMRCREATEPEN CreatePen;
       break;
-
-    case EMR_CREATEBRUSHINDIRECT:     // 0x27
+    case EMR_CREATEBRUSHINDIRECT:
       EMRCREATEBRUSHINDIRECT CreateBrushIndirect;
       break;
-
-    case EMR_DELETEOBJECT       :     // 0x28
+    case EMR_DELETEOBJECT:
       EMRDELETEOBJECT DeleteObject;
       break;
-
-    case EMR_ANGLEARC           :     // 0x29
+    case EMR_ANGLEARC:
       EMRANGLEARC AngleArc;
       break;
-      
-    case EMR_ELLIPSE            :     // 0x2a
+    case EMR_ELLIPSE:
       EMRELLIPSE Ellipse;
       break;
-
-    case EMR_RECTANGLE          :     // 0x2b
+    case EMR_RECTANGLE:
       EMRRECTANGLE Rectangle;
       break;
-
-    case EMR_ROUNDRECT          :     // 0x2c
+    case EMR_ROUNDRECT:
       EMRROUNDRECT RoundRect;
       break;
-
-    case EMR_ARC                :     // 0x2d
+    case EMR_ARC:
       EMRARC Arc;
       break;
-
-    case EMR_CHORD              :     // 0x2e
+    case EMR_CHORD:
       EMRCHORD Chord;
       break;
-
-    case EMR_PIE                :     // 0x2f
+    case EMR_PIE:
       EMRPIE Pie;
       break;
-
-    case EMR_SELECTPALETTE      :     // 0x30
+    case EMR_SELECTPALETTE:
       EMRSELECTPALETTE SelectPalette;
       break;
-
-    case EMR_CREATEPALETTE      :     // 0x31
+    case EMR_CREATEPALETTE:
       EMRCREATEPALETTE CreatePalette;
       break;
-
-    case EMR_SETPALETTEENTRIES  :     // 0x32
+    case EMR_SETPALETTEENTRIES:
       EMRSETPALETTEENTRIES SetPaletteEntries;
       break;
-
-    case EMR_RESIZEPALETTE      :     // 0x33
+    case EMR_RESIZEPALETTE:
       EMRRESIZEPALETTE ResizePalette;
       break;
-
-    case EMR_EXTFLOODFILL       :     // 0x35
-      EMREXTFLOODFILL ExtFloodFill;
-      break;
-
-    case EMR_LINETO             :     // 0x36
-      EMRLINETO LineTo;
-      break;
-
-    case EMR_ARCTO              :     // 0x37
-      EMRARCTO ArcTo;
-      break;
-
-    case EMR_POLYDRAW           :     // 0x38
-      EMRPOLYDRAW PolyDraw;
-      break;
-
-    case EMR_SETMITERLIMIT      :     // 0x3a
-      EMRSETMITERLIMIT SetMiterLimit;
-      break;
-
-    case EMR_BEGINPATH          :     // 0x3b
-      EMRBEGINPATH BeginPath;
-      break;
-
-    case EMR_ENDPATH            :     // 0x3c
-      EMRENDPATH EndPath;
-      break;
-
-    case EMR_CLOSEFIGURE        :     // 0x3d
-      EMRCLOSEFIGURE CloseFigure;
-      break;
-
-    case EMR_FILLPATH           :     // 0x3e
-      EMRFILLPATH FillPath;
-      break;
-
-    case EMR_STROKEANDFILLPATH  :     // 0x3f
-      EMRSTROKEANDFILLPATH FillPath;
-      break;
-
-    case EMR_STROKEPATH         :     // 0x40
-      EMRSTROKEPATH StrokePath;
-      break;
-
-    case EMR_FLATTENPATH        :     // 0x41
-      EMRFLATTENPATH FlattenPath;
-      break;
-
-    case EMR_WIDENPATH          :     // 0x42
-      EMRWIDENPATH WidenPath;
-      break;
-
-    case EMR_SELECTCLIPPATH     :     // 0x43
-      EMRSELECTCLIPPATH SelectClipPath;
-      break;
-
-    case EMR_ABORTPATH          :     // 0x44
-      EMRABORTPATH AbortPath;
-      break;
-
-    case EMR_FILLRGN            :     // 0x47
-      EMRFILLRGN FillRgn;
-      break;
-
-    case EMR_FRAMERGN           :     // 0x48
-      EMRFRAMERGN FrameRgn;
-      break;
-
-    case EMR_INVERTRGN          :     // 0x49
-      EMRINVERTRGN InvertRgn;
-      break;
-
-    case EMR_PAINTRGN           :     // 0x4a
-      EMRPAINTRGN PaintRgn;
-      break;
-
-    case EMR_EXTSELECTCLIPRGN   :     // 0x4b
-      EMREXTSELECTCLIPRGN ExtSelectClipRgn;
-      break;
-
-    case EMR_BITBLT             :     // 0x4c
-      EMRBITBLT BitBlt;
-      break;
-
-    case EMR_STRETCHBLT         :     // 0x4d
-      EMRSTRETCHBLT StretchBlt;
-      break;
-
-    case EMR_MASKBLT            :     // 0x4e
-      EMRMASKBLT MaskBlt;
-      break;
-
-    case EMR_PLGBLT             :     // 0x4f
-      EMRPLGBLT PlgBlt;
-      break;
-
-    case EMR_SETDIBITSTODEVICE  :     // 0x50
-      EMRSETDIBITSTODEVICE SetDiBitsToDevice;
-      break;
-
-    case EMR_STRETCHDIBITS      :     // 0x51
-      EMRSTRETCHDIBITS StretchDIBits;
-      break;
-
-    case EMR_REALIZEPALETTE     :     // 0x52
+    case EMR_REALIZEPALETTE:
       EMRREALIZEPALETTE RealizePalette;
       break;
-
-    case EMR_EXTTEXTOUTA        :     // 0x53
+    case EMR_EXTFLOODFILL:
+      EMREXTFLOODFILL ExtFloodFill;
+      break;
+    case EMR_LINETO:
+      EMRLINETO LineTo;
+      break;
+    case EMR_ARCTO:
+      EMRARCTO ArcTo;
+      break;
+    case EMR_POLYDRAW:
+      EMRPOLYDRAW PolyDraw;
+      break;
+    case EMR_SETMITERLIMIT:
+      EMRSETMITERLIMIT SetMiterLimit;
+      break;
+    case EMR_BEGINPATH:
+      EMRBEGINPATH BeginPath;
+      break;
+    case EMR_ENDPATH:
+      EMRENDPATH EndPath;
+      break;
+    case EMR_CLOSEFIGURE:
+      EMRCLOSEFIGURE CloseFigure;
+      break;
+    case EMR_FILLPATH:
+      EMRFILLPATH FillPath;
+      break;
+    case EMR_STROKEANDFILLPATH:
+      EMRSTROKEANDFILLPATH FillPath;
+      break;
+    case EMR_STROKEPATH:
+      EMRSTROKEPATH StrokePath;
+      break;
+    case EMR_FLATTENPATH:
+      EMRFLATTENPATH FlattenPath;
+      break;
+    case EMR_WIDENPATH:
+      EMRWIDENPATH WidenPath;
+      break;
+    case EMR_SELECTCLIPPATH:
+      EMRSELECTCLIPPATH SelectClipPath;
+      break;
+    case EMR_ABORTPATH:
+      EMRABORTPATH AbortPath;
+      break;
+    case EMR_FILLRGN:
+      EMRFILLRGN FillRgn;
+      break;
+    case EMR_FRAMERGN:
+      EMRFRAMERGN FrameRgn;
+      break;
+    case EMR_INVERTRGN:
+      EMRINVERTRGN InvertRgn;
+      break;
+    case EMR_PAINTRGN:
+      EMRPAINTRGN PaintRgn;
+      break;
+    case EMR_EXTSELECTCLIPRGN:
+      EMREXTSELECTCLIPRGN ExtSelectClipRgn;
+      break;
+    case EMR_BITBLT:
+      EMRBITBLT BitBlt;
+      break;
+    case EMR_STRETCHBLT:
+      EMRSTRETCHBLT StretchBlt;
+      break;
+    case EMR_MASKBLT:
+      EMRMASKBLT MaskBlt;
+      break;
+    case EMR_PLGBLT:
+      EMRPLGBLT PlgBlt;
+      break;
+    case EMR_SETDIBITSTODEVICE:
+      EMRSETDIBITSTODEVICE SetDiBitsToDevice;
+      break;
+    case EMR_STRETCHDIBITS:
+      EMRSTRETCHDIBITS StretchDIBits;
+      break;
+    case EMR_EXTTEXTOUTA:
       EMREXTTEXTOUTA ExtTextOutA;
       break;
-
-    case EMR_EXTTEXTOUTW        :     // 0x54
+    case EMR_EXTTEXTOUTW:
       EMREXTTEXTOUTW ExtTextOutW;
       break;
-
-    case EMR_EXTTEXTOUTW        :     // 0x55
+    case EMR_POLYBEZIER16:
       EMRPOLYBEZIER16 PolyBezier16;
       break;
-
-    case EMR_POLYGON16          :     // 0x56
+    case EMR_POLYGON16:
       EMRPOLYGON16 Polygon16;
       break;
-
-    case EMR_POLYLINE16         :     // 0x57
+    case EMR_POLYLINE16:
       EMRPOLYLINE16 Polyline16;
       break;
-
-    case EMR_CREATEMONOBRUSH    :     // 0x5d
+    case EMR_CREATEMONOBRUSH:
       EMRCREATEMONOBRUSH CreateMonoBrush;
       break;
-
-    case EMR_CREATEDIBPATTERNBRUSHPT: // 0x5e
+    case EMR_CREATEDIBPATTERNBRUSHPT:
       EMRCREATEDIBPATTERNBRUSHPT CreateDIBPatternBrushPt;
       break;
-
-    case EMR_EXTCREATEPEN           : // 0x5f
+    case EMR_EXTCREATEPEN:
       EMREXTCREATEPEN CreatePenEx;
       break;
-
-    case EMR_POLYTEXTOUTA           : // 0x60
+    case EMR_POLYTEXTOUTA:
       EMRPOLYTEXTOUTA PolyTextOutA;
       break;
-
-    case EMR_CREATECOLORSPACE       : // 0x63
+    case EMR_CREATECOLORSPACE:
       EMRCREATECOLORSPACE CreateColorSpace;
       break;
-
-    case EMR_SETCOLORSPACE          : // 0x64
+    case EMR_SETCOLORSPACE:
       EMRSETCOLORSPACE SetColorSpace;
       break;
-
-    case EMR_DELETECOLORSPACE       : // 0x65
+    case EMR_DELETECOLORSPACE:
       EMRDELETECOLORSPACE DeleteColorSpace;
       break;
-
-    case EMR_GLSRECORD              : // 0x66
+    case EMR_GLSRECORD:
       EMRGLSRECORD GlsRecord;
       break;
-
-    case EMR_GLSBOUNDEDRECORD       : // 0x67
+    case EMR_GLSBOUNDEDRECORD:
       EMRGLSBOUNDEDRECORD GlsBoundedRecord;
       break;
-
-    case EMR_DRAWESCAPE             : // 0x69
+    case EMR_DRAWESCAPE:
       EMRDRAWESCAPE DrawEscape;
       break;
-
-    case EMR_EXTESCAPE              : // 0x6a
+    case EMR_EXTESCAPE:
       EMREXTESCAPE ExtEscape;
       break;
-
-    case EMR_RESERVED_107           : // 0x6b
-      EMRRESERVED107 Reserved;
-      break;
-
-    case EMR_FORCEUFIMAPPING        : // 0x6d
-      EMRFORCEUFIMAPPING ForceUfiMapping;
-      break;
-
-    case EMR_NAMEDESCAPE            : // 0x6e
+    case EMR_NAMEDESCAPE:
       EMRNAMEDESCAPE NamedEscape;
       break;
-
-    case EMR_COLORCORRECTPALETTE    : // 0x6f
+    case EMR_COLORCORRECTPALETTE:
       EMRCOLORCORRECTPALETTE ColorCorrectPalette;
       break;
-
-    case EMR_ALPHABLEND             : // 0x72
-      EMRALPHABLEND AlphaBlend;
+    case EMR_FORCEUFIMAPPING:
+      EMRFORCEUFIMAPPING ForceUfiMapping;
       break;
-
-    case EMR_TRANSPARENTBLT         : // 0x74
-      EMRTRANSPARENTBLT TransparentBlt;
-      break;
-
-    case EMR_RESERVED_117           : // 0x75
-      EMRRESERVED117 Reserved;
-      break;
-
-    case EMR_GRADIENTFILL           : // 0x76
-      EMRGRADIENTFILL GradientFil;
-      break;
-
-    case EMR_CREATECOLORSPACEW      : // 0x7a
-      EMRCREATECOLORSPACEW CreateColorSpaceW;
-      break;
-
-    case EMR_COLORMATCHTOTARGETW    : // 0x79
+    case EMR_COLORMATCHTOTARGETW:
       EMRCOLORMATCHTOTARGETW ColorMatchToTargetW;
       break;
-
+    case EMR_ALPHABLEND:
+      EMRALPHABLEND AlphaBlend;
+      break;
+    case EMR_TRANSPARENTBLT:
+      EMRTRANSPARENTBLT TransparentBlt;
+      break;
+    case EMR_GRADIENTFILL:
+      EMRGRADIENTFILL GradientFillRecord;
+      break;
+    case EMR_CREATECOLORSPACEW:
+      EMRCREATECOLORSPACEW CreateColorSpaceW;
+      break;
     default:
       EmfRecordType iType;
       DWORD nSize;
