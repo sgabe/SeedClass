@@ -700,9 +700,16 @@ typedef struct tagREGIONDATAHEADER {
 /** 2.2.24 RegionData Object
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/e66601f2-9b5c-4619-8476-ddb7b087551b
  */
-typedef struct tagREGIONDATA {
+typedef struct (int64 regionByteCount) {
+  Assert(regionByteCount >= 32 &&
+         regionByteCount <= FileSize() - FTell(),
+         "Region data is shorter than its 32-byte header or extends beyond the file.");
   REGIONDATAHEADER rgnDataHeader;
-  RECTL data[1] <optimize=false>;
+  Assert((int64)rgnDataHeader.cntRects * 16 <= regionByteCount - 32,
+         "Region rectangles exceed the supplied region data length.");
+  if ((int64)rgnDataHeader.cntRects * 16 > rgnDataHeader.rgnSize)
+    Warning("Region rectangles exceed declared region data length.");
+  RECTL data[rgnDataHeader.cntRects];
 } REGIONDATA;
 
 /** 2.2.27 UniversalFontId Object
@@ -1143,29 +1150,42 @@ typedef struct tagEMRTRANSPARENTBLT {
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a521411e-b877-4199-abb6-b4514b3574f8
  */
 typedef struct tagEMREXCLUDECLIPRECT {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclClip;
+
 } EMREXCLUDECLIPRECT;
 
 /** 2.3.2.2 EMR_EXTSELECTCLIPRGN Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/c6b9f4e6-27f6-4a4d-a383-c2daf5da11d9
  */
 typedef struct tagEMREXTSELECTCLIPRGN {
+  local int64 recordStart = FTell();
   EmfRecordType iType;
   DWORD nSize;
+  Assert(nSize >= 16 && (int64)nSize <= FileSize() - recordStart,
+         "EMR_EXTSELECTCLIPRGN fixed fields exceed its record or file.");
   DWORD rgnDataSize;
   RegionMode rgnMode;
-  REGIONDATA rgnData;
+  Assert((int64)rgnDataSize <= (int64)nSize - 16,
+         "EMR_EXTSELECTCLIPRGN region data exceeds Size.");
+  if (rgnDataSize >= 32) {
+    REGIONDATA rgnData(rgnDataSize);
+  } else if (rgnDataSize > 0) {
+    BYTE RawRegionData[rgnDataSize];
+  }
 } EMREXTSELECTCLIPRGN;
 
 /** 2.3.2.3 EMR_INTERSECTCLIPRECT Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/13cd0c98-d4e9-4ca7-a79d-58055bf45c79
  */
 typedef struct tagEMRINTERSECTCLIPRECT {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclClip;
+
 } EMRINTERSECTCLIPRECT;
 
 /** 2.3.2.4 EMR_OFFSETCLIPRGN Record
@@ -1173,18 +1193,31 @@ typedef struct tagEMRINTERSECTCLIPRECT {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/8bf2b60d-3b19-4bd1-b2d7-c89b027ad808
  */
 typedef struct tagEMROFFSETCLIPRGN {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   POINTL Offset;
+
 } EMROFFSETCLIPRGN;
+
+/** 2.3.2 EMR_SETMETARGN Record (no parameters)
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/0ca0d18e-324e-452f-9a41-26e1a82e3e03
+ */
+typedef struct tagEMRSETMETARGN {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+} EMRSETMETARGN;
 
 /** 2.3.2.5 EMR_SELECTCLIPPATH Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/4a26bcf8-6607-4a09-8ec3-a8768eadc8e8
  */
 typedef struct tagEMRSELECTCLIPPATH {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RegionMode iRegionMode;
+
 } EMRSELECTCLIPPATH;
 
 
@@ -1406,26 +1439,42 @@ typedef struct tagEMRFILLPATH {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a1bb0f88-bb22-4956-b45a-7005546561cc
  */
 typedef struct tagEMRFILLRGN {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
+  Assert(nSize >= 32 && (int64)nSize <= FileSize() - recordStart,
+         "EMR_FILLRGN fixed fields exceed its record or file.");
   RECTL rclBounds;
   DWORD rgnDataSize;
   DWORD ihBrush;
-  REGIONDATA rgnData <optimize=false>;
+  Assert((int64)rgnDataSize <= (int64)nSize - (FTell() - recordStart),
+         "EMR_FILLRGN region data exceeds Size.");
+  local int64 regionDataStart = FTell();
+  REGIONDATA rgnData(rgnDataSize);
+  local int64 regionDataEnd = FTell();
+
 } EMRFILLRGN;
 
 /** 2.3.5.11 EMR_FRAMERGN
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/c370fc16-9045-467b-a125-7239428df6b3
  */
 typedef struct tagEMRFRAMERGN {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
+  Assert(nSize >= 40 && (int64)nSize <= FileSize() - recordStart,
+         "EMR_FRAMERGN fixed fields exceed its record or file.");
   RECTL rclBounds;
   DWORD rgnDataSize;
   DWORD ihBrush;
-  DWORD width;
-  DWORD height;
-  REGIONDATA rgnData <optimize=false>;
+  LONG  width;
+  LONG  height;
+  Assert((int64)rgnDataSize <= (int64)nSize - (FTell() - recordStart),
+         "EMR_FRAMERGN region data exceeds Size.");
+  local int64 regionDataStart = FTell();
+  REGIONDATA rgnData(rgnDataSize);
+  local int64 regionDataEnd = FTell();
+
 } EMRFRAMERGN;
 
 /** 2.3.5.12 EMR_GRADIENTFILL
@@ -1456,11 +1505,19 @@ typedef struct tagEMRLINETO {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/68c457dc-6df3-4609-b6f9-e28e5ca4d9c1
  */
 typedef struct tagEMRPAINTRGN {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
+  Assert(nSize >= 28 && (int64)nSize <= FileSize() - recordStart,
+         "EMR_PAINTRGN fixed fields exceed its record or file.");
   RECTL rclBounds;
   DWORD rgnDataSize;
-  REGIONDATA rgnData <optimize=false>;
+  Assert((int64)rgnDataSize <= (int64)nSize - (FTell() - recordStart),
+         "EMR_PAINTRGN region data exceeds Size.");
+  local int64 regionDataStart = FTell();
+  REGIONDATA rgnData(rgnDataSize);
+  local int64 regionDataEnd = FTell();
+
 } EMRPAINTRGN;
 
 /** 2.3.5.15 EMR_PIE
@@ -2037,12 +2094,20 @@ typedef struct {
 /** 11.3 EMR_INVERTRGN Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/5cbc44de-ad40-47b6-a0f8-6179b9eef738
  */
-typedef struct {
-  EmfRecordType iType;
+typedef struct tagEMRINVERTRGN {
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
+  Assert(nSize >= 28 && (int64)nSize <= FileSize() - recordStart,
+         "EMR_INVERTRGN fixed fields exceed its record or file.");
   RECTL rclBounds;
-  DWORD nRgnDataSize;
-  BYTE rgnData[nRgnDataSize];
+  DWORD rgnDataSize;
+  Assert((int64)rgnDataSize <= (int64)nSize - (FTell() - recordStart),
+         "EMR_INVERTRGN region data exceeds Size.");
+  local int64 regionDataStart = FTell();
+  REGIONDATA rgnData(rgnDataSize);
+  local int64 regionDataEnd = FTell();
+
 } EMRINVERTRGN;
 
 /** 11.4 EMR_MOVETOEX Record
@@ -2330,6 +2395,9 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
       break;
     case EMR_OFFSETCLIPRGN:
       EMROFFSETCLIPRGN OffsetClipRgn;
+      break;
+    case EMR_SETMETARGN:
+      EMRSETMETARGN SetMetaRgn;
       break;
     case EMR_MOVETOEX:
       EMRMOVETOEX MoveToEx;
