@@ -1565,101 +1565,218 @@ typedef struct tagEMRPIE {
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/4e53793a-95af-49d4-ae1f-4c407eda9440
  */
 typedef struct tagEMRPOLYBEZIER {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
+  Assert((int64)cntPoints * sizeof(POINTL) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
   POINTL aPoints[cntPoints];
+
 } EMRPOLYBEZIER;
 
 /** 2.3.5.17 EMR_POLYBEZIER16 Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/4e53793a-95af-49d4-ae1f-4c407eda9440
  */
 typedef struct tagEMRPOLYBEZIER16 {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
   POINTS aPoints[cntPoints];
+
 } EMRPOLYBEZIER16;
 
 /** 2.3.5.18 EMR_POLYBEZIERTO Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/28431e45-a874-41dc-864d-8f4f69e8e831
  */
 typedef struct tagEMRPOLYBEZIERTO {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
-  POINT aPoints[cntPoints];
+  Assert((int64)cntPoints * sizeof(POINTL) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
+  POINTL aPoints[cntPoints];
+
 } EMRPOLYBEZIERTO;
+
+/** 2.3.5.19 EMR_POLYBEZIERTO16 Record
+ * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/28431e45-a874-41dc-864d-8f4f69e8e831
+ */
+typedef struct tagEMRPOLYBEZIERTO16 {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  RECTL rclBounds;
+  DWORD cntPoints;
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
+  POINTS aPoints[cntPoints];
+
+} EMRPOLYBEZIERTO16;
 
 /** 2.3.5.20 EMR_POLYDRAW Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/95794faf-eed8-4d5b-b6ff-c6765a58166e
  */
 typedef struct tagEMRPOLYDRAW {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD	nSize;
+  RECTL rclBounds;
+  DWORD cntPoints;
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredCount = (int64)cntPoints;
+    Assert(declaredSize >= 28,
+           "EMR_POLYDRAW Size must cover its fixed fields.");
+    Assert(declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYDRAW Size cannot extend past the end of the file.");
+    Assert(declaredCount * 9 <= declaredSize - 28,
+           "EMR_POLYDRAW Count points and types must fit within the record Size.");
+    Assert((int64)cntPoints * sizeof(POINTL) <= (int64)nSize - (FTell() - recordStart),
+           "EMF point count exceeds the record size.");
+    POINTL aPoints[cntPoints];
+    BYTE abTypes[cntPoints];
+
+
+} EMRPOLYDRAW;
+
+/** 2.3.5.21 EMR_POLYDRAW16 Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/57f0cfe7-2139-4199-b6ad-61fb61a1d4ec
+ */
+typedef struct tagEMRPOLYDRAW16 {
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
-  POINT aPoints[cntPoints];
-  BYTE abTypes[cntPoints];
-} EMRPOLYDRAW;
+
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredCount = (int64)cntPoints;
+    Assert(declaredSize >= 28,
+           "EMR_POLYDRAW16 Size must cover its fixed fields.");
+    Assert(declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYDRAW16 Size cannot extend past the end of the file.");
+    Assert(declaredCount * 5 <= declaredSize - 28,
+           "EMR_POLYDRAW16 Count points and types must fit within the record Size.");
+
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+
+         "EMF point count exceeds the record size.");
+
+  POINTS aPoints[cntPoints];
+    BYTE abTypes[cntPoints];
+
+
+} EMRPOLYDRAW16;
 
 /** 2.3.5.22 EMR_POLYGON Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/eb916781-58b6-4e92-b606-68071aa65733
  */
 typedef struct tagEMRPOLYGON {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
+  Assert((int64)cntPoints * sizeof(POINT) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
   POINT aPoints[cntPoints];
+
 } EMRPOLYGON;
 
 /** 2.3.5.23 EMR_POLYGON16 Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/ac6d65ac-9d39-4393-82eb-b58fa0c0f635
  */
-typedef struct {
-  EmfRecordType iType;
+typedef struct tagEMRPOLYGON16 {
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
   POINTS aPoints[cntPoints];
+
 } EMRPOLYGON16;
 
 /** 2.3.5.24 EMR_POLYLINE Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/9ce6c9bb-1a13-48a5-9aa2-d95b334b5358
  */
 typedef struct tagEMRPOLYLINE {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
-  POINT aPoints[cntPoints];
+  Assert((int64)cntPoints * sizeof(POINTL) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
+  POINTL aPoints[cntPoints];
+
 } EMRPOLYLINE;
 
 /** 2.3.5.25 EMR_POLYLINE16 Record
  * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/ca3a6590-c023-4354-8d6d-e3d40d7eb5b9
  */
-typedef struct {
-  EmfRecordType iType;
+typedef struct tagEMRPOLYLINE16 {
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
   POINTS aPoints[cntPoints];
+
 } EMRPOLYLINE16;
 
 /** 2.3.5.26 EMR_POLYLINETO Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/a2d8b738-8351-4a9c-9f3a-a6a8481c4c6f
  */
 typedef struct tagEMRPOLYLINETO {
-  EmfRecordType iType;
+  local int64 recordStart = FTell();
+  DWORD iType;
   DWORD nSize;
   RECTL rclBounds;
   DWORD cntPoints;
-  POINT aPoints[cntPoints];
+  Assert((int64)cntPoints * sizeof(POINTL) <= (int64)nSize - (FTell() - recordStart),
+         "EMF point count exceeds the record size.");
+  POINTL aPoints[cntPoints];
+
 } EMRPOLYLINETO;
+
+/** 2.3.5.27 EMR_POLYLINETO16 Record
+ * https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/0d5a4710-25f9-43be-bb08-3e38a4db1249
+ */
+typedef struct tagEMRPOLYLINETO16 {
+  local int64 recordStart = FTell();
+  DWORD iType;
+  DWORD nSize;
+  RECTL rclBounds;
+  // points.
+  DWORD cntPoints;
+
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredCount = (int64)cntPoints;
+    Assert(declaredSize >= 28,
+           "EMR_POLYLINETO16 Size must cover its fixed fields.");
+    Assert(declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYLINETO16 Size cannot extend past the end of the file.");
+    Assert(declaredCount * 4 <= declaredSize - 28,
+           "EMR_POLYLINETO16 Count points must fit within the record Size.");
+
+  Assert((int64)cntPoints * sizeof(POINTS) <= (int64)nSize - (FTell() - recordStart),
+
+         "EMF point count exceeds the record size.");
+
+  POINTS aPoints[cntPoints];
+
+} EMRPOLYLINETO16;
 
 /** 2.3.5.28 EMR_POLYPOLYGON Record
  * https://docs.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/c60ff127-2711-42d3-85d4-502ca2e4caef
@@ -2609,6 +2726,15 @@ for (recordIndex = 1; recordIndex < EmfHeader.nRecords - 1; recordIndex++) {
       break;
     case EMR_POLYLINE16:
       EMRPOLYLINE16 Polyline16;
+      break;
+    case EMR_POLYBEZIERTO16:
+      EMRPOLYBEZIERTO16 PolyBezierTo16;
+      break;
+    case EMR_POLYLINETO16:
+      EMRPOLYLINETO16 PolylineTo16;
+      break;
+    case EMR_POLYDRAW16:
+      EMRPOLYDRAW16 PolyDraw16;
       break;
     case EMR_CREATEMONOBRUSH:
       EMRCREATEMONOBRUSH CreateMonoBrush;
