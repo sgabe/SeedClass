@@ -2537,9 +2537,33 @@ typedef struct tagEMRPOLYPOLYGON {
   local int previousCountEvilState = SetEvilBit(IsParsing());
   DWORD nPolys      = { 1 };
   DWORD cntPoints   = { 3 };
-  DWORD aPolyCounts = { 3 };
   SetEvilBit(previousCountEvilState);
+  if (IsParsing()) {
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredPolys = (int64)nPolys;
+    local int64 declaredCount = (int64)cntPoints;
+    AssertValidEmfRecordSize(declaredSize);
+    Assert(declaredSize >= 32 && declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYPOLYGON Size is invalid or extends beyond the file.");
+    Assert(declaredPolys * 4 + declaredCount * 8 <= declaredSize - 32,
+           "EMR_POLYPOLYGON polygon counts and points must fit within the record Size.");
+    local int64 polygonIndex;
+    local int64 polygonPointTotal = 0;
+    for (polygonIndex = 0; polygonIndex < declaredPolys; polygonIndex++) {
+      polygonPointTotal += (int64)ReadUInt(FTell() + polygonIndex * 4);
+    }
+    Assert(polygonPointTotal == declaredCount,
+           "EMR_POLYPOLYGON polygon point counts must sum to Count.");
+    DWORD aPolyCounts[nPolys];
+  } else {
+    local int previousPolyCountEvilState = SetEvilBit(false);
+    DWORD aPolyCounts = { 3 };
+    SetEvilBit(previousPolyCountEvilState);
+  }
   POINTL aPoints[cntPoints];
+  if (IsParsing()) {
+    FSeek(recordStart + nSize);
+  }
 
   local int64 recordSize = FTell() - recordStart;
   local uint paddingSize = Align4(recordSize) - recordSize;
