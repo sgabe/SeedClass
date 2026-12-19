@@ -2687,18 +2687,58 @@ typedef struct tagEMRPOLYTEXTOUTA {
   FLOAT exScale;
   FLOAT eyScale;
   LONG cStrings <min=1, max=1>;
+  if (IsParsing()) {
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredCount = (int64)cStrings;
+    AssertValidEmfRecordSize(declaredSize);
+    Assert(declaredSize >= 40 && declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYTEXTOUTA Size is invalid or extends beyond the file.");
+    Assert(declaredCount >= 0 && declaredCount <= (declaredSize - 40) / 40,
+           "EMR_POLYTEXTOUTA EmrText descriptors exceed the record Size.");
+  }
   EMRTEXTA aEmrtext[cStrings];
 
-  local int64 recordSize = FTell() - recordStart;
-  local uint paddingSize = Align4(recordSize) - recordSize;
-  BYTE EmrAlignmentPadding[paddingSize];
-  local int64 recordEnd = FTell();
-  AssertValidEmfRecordSize(recordEnd - recordStart);
-  FSeek(recordStart + 4);
-  local int previousEvilState = SetEvilBit(false);
-  DWORD nSize = { (DWORD)(recordEnd - recordStart) };
-  SetEvilBit(previousEvilState);
-  FSeek(recordEnd);
+  if (IsParsing()) {
+    local int64 declaredSize = (int64)nSize;
+    local int64 payloadStart = FTell() - recordStart;
+    local int64 textIndex = 0;
+    for (textIndex = 0; textIndex < cStrings; textIndex++) {
+      local int64 charCount = (int64)aEmrtext[textIndex].nChars;
+      local int64 stringOffset = (int64)aEmrtext[textIndex].offString;
+      local int64 dxOffset = (int64)aEmrtext[textIndex].offDx;
+      Assert(stringOffset == 0 || (stringOffset >= payloadStart && stringOffset <= declaredSize),
+             "EMR_POLYTEXTOUTA string offset is outside the payload.");
+      if (charCount > 0) {
+        Assert(stringOffset >= payloadStart && charCount <= declaredSize - stringOffset,
+               "EMR_POLYTEXTOUTA string exceeds the record Size.");
+        FSeek(recordStart + stringOffset);
+        BYTE OutputString[aEmrtext[textIndex].nChars];
+      }
+      if (dxOffset != 0) {
+        local int64 dxCount = charCount;
+        if (aEmrtext[textIndex].fOptions & 0x00002000) {
+          dxCount *= 2; // ETO_PDY stores horizontal and vertical spacing.
+        }
+        Assert(dxOffset >= payloadStart && dxOffset <= declaredSize && (dxOffset & 3) == 0 &&
+               dxCount <= (declaredSize - dxOffset) / 4,
+               "EMR_POLYTEXTOUTA spacing exceeds the record Size.");
+        FSeek(recordStart + dxOffset);
+        DWORD OutputDx[dxCount];
+      }
+    }
+    FSeek(recordStart + declaredSize);
+  } else {
+    local int64 recordSize = FTell() - recordStart;
+    local uint paddingSize = Align4(recordSize) - recordSize;
+    BYTE EmrAlignmentPadding[paddingSize];
+    local int64 recordEnd = FTell();
+    AssertValidEmfRecordSize(recordEnd - recordStart);
+    FSeek(recordStart + 4);
+    local int previousEvilState = SetEvilBit(false);
+    DWORD nSize = { (DWORD)(recordEnd - recordStart) };
+    SetEvilBit(previousEvilState);
+    FSeek(recordEnd);
+  }
 } EMRPOLYTEXTOUTA;
 
 /** 2.3.5.33 EMR_POLYTEXTOUTW
@@ -2713,18 +2753,59 @@ typedef struct tagEMRPOLYTEXTOUTW {
   FLOAT exScale;
   FLOAT eyScale;
   LONG cStrings <min=1, max=1>;
+  if (IsParsing()) {
+    local int64 declaredSize = (int64)nSize;
+    local int64 declaredCount = (int64)cStrings;
+    AssertValidEmfRecordSize(declaredSize);
+    Assert(declaredSize >= 40 && declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_POLYTEXTOUTW Size is invalid or extends beyond the file.");
+    Assert(declaredCount >= 0 && declaredCount <= (declaredSize - 40) / 40,
+           "EMR_POLYTEXTOUTW EmrText descriptors exceed the record Size.");
+  }
   EMRTEXTA aEmrtext[cStrings];
 
-  local int64 recordSize = FTell() - recordStart;
-  local uint paddingSize = Align4(recordSize) - recordSize;
-  BYTE EmrAlignmentPadding[paddingSize];
-  local int64 recordEnd = FTell();
-  AssertValidEmfRecordSize(recordEnd - recordStart);
-  FSeek(recordStart + 4);
-  local int previousEvilState = SetEvilBit(false);
-  DWORD nSize = { (DWORD)(recordEnd - recordStart) };
-  SetEvilBit(previousEvilState);
-  FSeek(recordEnd);
+  if (IsParsing()) {
+    local int64 declaredSize = (int64)nSize;
+    local int64 payloadStart = FTell() - recordStart;
+    local int64 textIndex = 0;
+    for (textIndex = 0; textIndex < cStrings; textIndex++) {
+      local int64 charCount = (int64)aEmrtext[textIndex].nChars;
+      local int64 stringOffset = (int64)aEmrtext[textIndex].offString;
+      local int64 dxOffset = (int64)aEmrtext[textIndex].offDx;
+      Assert(stringOffset == 0 || (stringOffset >= payloadStart && stringOffset <= declaredSize &&
+                                   (stringOffset & 1) == 0),
+             "EMR_POLYTEXTOUTW string offset is outside the payload or unaligned.");
+      if (charCount > 0) {
+        Assert(stringOffset >= payloadStart && charCount <= (declaredSize - stringOffset) / 2,
+               "EMR_POLYTEXTOUTW string exceeds the record Size.");
+        FSeek(recordStart + stringOffset);
+        WORD OutputString[aEmrtext[textIndex].nChars];
+      }
+      if (dxOffset != 0) {
+        local int64 dxCount = charCount;
+        if (aEmrtext[textIndex].fOptions & 0x00002000) {
+          dxCount *= 2; // ETO_PDY stores horizontal and vertical spacing.
+        }
+        Assert(dxOffset >= payloadStart && dxOffset <= declaredSize && (dxOffset & 3) == 0 &&
+               dxCount <= (declaredSize - dxOffset) / 4,
+               "EMR_POLYTEXTOUTW spacing exceeds the record Size.");
+        FSeek(recordStart + dxOffset);
+        DWORD OutputDx[dxCount];
+      }
+    }
+    FSeek(recordStart + declaredSize);
+  } else {
+    local int64 recordSize = FTell() - recordStart;
+    local uint paddingSize = Align4(recordSize) - recordSize;
+    BYTE EmrAlignmentPadding[paddingSize];
+    local int64 recordEnd = FTell();
+    AssertValidEmfRecordSize(recordEnd - recordStart);
+    FSeek(recordStart + 4);
+    local int previousEvilState = SetEvilBit(false);
+    DWORD nSize = { (DWORD)(recordEnd - recordStart) };
+    SetEvilBit(previousEvilState);
+    FSeek(recordEnd);
+  }
 } EMRPOLYTEXTOUTW;
 
 /** 2.3.5.34 EMR_RECTANGLE
