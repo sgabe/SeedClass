@@ -3229,19 +3229,52 @@ typedef struct tagEMREXTCREATEPEN {
   DWORD cbBmi;
   DWORD offBits;
   DWORD cbBits;
+  if (IsParsing()) {
+    Assert(nSize >= 52 && (nSize & 3) == 0 && recordStart + nSize <= FileSize(),
+           "EMR_EXTCREATEPEN size is invalid or extends beyond the file.");
+    local uint styleCount = ReadUInt(recordStart + 48);
+    Assert(styleCount <= (nSize - 52) / 4,
+           "EMR_EXTCREATEPEN style entries extend beyond the record.");
+    local uint styleEnd = 52 + styleCount * 4;
+    if (cbBmi > 0) {
+      Assert(offBmi >= styleEnd && offBmi <= nSize,
+             "EMR_EXTCREATEPEN bitmap info offset is invalid.");
+      Assert(cbBmi <= nSize - offBmi,
+             "EMR_EXTCREATEPEN bitmap info extends beyond the record.");
+    }
+    if (cbBits > 0) {
+      Assert(offBits >= styleEnd && offBits <= nSize,
+             "EMR_EXTCREATEPEN bitmap bits offset is invalid.");
+      Assert(cbBits <= nSize - offBits,
+             "EMR_EXTCREATEPEN bitmap bits extend beyond the record.");
+    }
+  }
   LOGPENEX elp;
-  BITMAPINFO bmi;
 
-  local int64 recordSize = FTell() - recordStart;
-  local uint paddingSize = Align4(recordSize) - recordSize;
-  BYTE EmrAlignmentPadding[paddingSize];
-  local int64 recordEnd = FTell();
-  AssertValidEmfRecordSize(recordEnd - recordStart);
-  FSeek(recordStart + 4);
-  local int previousEvilState = SetEvilBit(false);
-  DWORD nSize = { (DWORD)(recordEnd - recordStart) };
-  SetEvilBit(previousEvilState);
-  FSeek(recordEnd);
+  if (IsParsing()) {
+    if (cbBmi > 0) {
+      FSeek(recordStart + offBmi);
+      UBYTE BitmapInfo[cbBmi];
+    }
+    if (cbBits > 0) {
+      FSeek(recordStart + offBits);
+      UBYTE BitmapBits[cbBits];
+    }
+    FSeek(recordStart + nSize);
+  } else {
+    BITMAPINFO bmi;
+
+    local int64 recordSize = FTell() - recordStart;
+    local uint paddingSize = Align4(recordSize) - recordSize;
+    BYTE EmrAlignmentPadding[paddingSize];
+    local int64 recordEnd = FTell();
+    AssertValidEmfRecordSize(recordEnd - recordStart);
+    FSeek(recordStart + 4);
+    local int previousEvilState = SetEvilBit(false);
+    DWORD nSize = { (DWORD)(recordEnd - recordStart) };
+    SetEvilBit(previousEvilState);
+    FSeek(recordEnd);
+  }
 } EMREXTCREATEPEN;
 
 
