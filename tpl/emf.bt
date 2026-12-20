@@ -1382,25 +1382,44 @@ typedef struct tagEMREXTSELECTCLIPRGN {
   DWORD rgnDataSize = { 0x00000030 };
   RegionMode rgnMode;
   local int64 regionDataStart = FTell();
-  REGIONDATA rgnData;
-  local int64 regionDataEnd = FTell();
-
-  local int64 recordSize = FTell() - recordStart;
-  local uint paddingSize = Align4(recordSize) - recordSize;
-  BYTE EmrAlignmentPadding[paddingSize];
-  local int64 recordEnd = FTell();
-  AssertValidEmfRecordSize(recordEnd - recordStart);
-  FSeek(recordStart + 4);
-  local int previousEvilState = SetEvilBit(false);
-  DWORD nSize = { (DWORD)(recordEnd - recordStart) };
   if (IsParsing()) {
-    // Preserve the existing input parsing policy for the declared region length.
+    local int64 declaredSize = (int64)nSize;
+    local int64 regionSize = (int64)rgnDataSize;
+    AssertValidEmfRecordSize(declaredSize);
+    Assert(declaredSize >= 16 && declaredSize <= (int64)FileSize() - recordStart,
+           "EMR_EXTSELECTCLIPRGN Size is invalid or extends beyond the file.");
+    Assert(regionSize <= declaredSize - 16 && declaredSize - 16 - regionSize <= 3,
+           "EMR_EXTSELECTCLIPRGN region size or alignment padding is invalid.");
+    if (regionSize == 0) {
+      Assert(rgnMode == RGN_COPY,
+             "EMR_EXTSELECTCLIPRGN can omit region data only for RGN_COPY.");
+    } else {
+      Assert(regionSize >= 32,
+             "EMR_EXTSELECTCLIPRGN region data is truncated.");
+      Assert((int64)ReadUInt(regionDataStart + 8) <= (regionSize - 32) / 16,
+             "EMR_EXTSELECTCLIPRGN rectangles exceed the declared region size.");
+      REGIONDATA rgnData;
+      Assert(FTell() - regionDataStart == regionSize,
+             "EMR_EXTSELECTCLIPRGN parsed region length differs from RgnDataSize.");
+    }
+    FSeek(recordStart + declaredSize);
   } else {
+    REGIONDATA rgnData;
+    local int64 regionDataEnd = FTell();
+
+    local int64 recordSize = FTell() - recordStart;
+    local uint paddingSize = Align4(recordSize) - recordSize;
+    BYTE EmrAlignmentPadding[paddingSize];
+    local int64 recordEnd = FTell();
+    AssertValidEmfRecordSize(recordEnd - recordStart);
+    FSeek(recordStart + 4);
+    local int previousEvilState = SetEvilBit(false);
+    DWORD nSize = { (DWORD)(recordEnd - recordStart) };
     FSeek(recordStart + 8);
     DWORD rgnDataSize = { (DWORD)(regionDataEnd - regionDataStart) };
+    SetEvilBit(previousEvilState);
+    FSeek(recordEnd);
   }
-  SetEvilBit(previousEvilState);
-  FSeek(recordEnd);
 } EMREXTSELECTCLIPRGN;
 
 /** 2.3.2.3 EMR_INTERSECTCLIPRECT Record
