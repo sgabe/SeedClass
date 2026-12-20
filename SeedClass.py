@@ -278,7 +278,7 @@ def train_model(X_train, y_train):
             best_epochs.append(best_epoch)
             logging.info(f'Fold {fold}/{N_SPLITS}: best epoch {best_epoch} of {len(val_loss)} trained (val_loss {val_loss[best_epoch - 1]:.4f})')
             if len(val_loss) >= EPOCHS:
-                logging.warning(f'Fold {fold}/{N_SPLITS}: exhausted the epoch cap ({EPOCHS}) without early stopping; epoch search is capped')
+                logging.warning(f'Fold {fold}/{N_SPLITS}: reached the epoch cap ({EPOCHS})')
 
         mean_epochs = float(np.mean(best_epochs))
         final_epochs = max(1, int(np.ceil(mean_epochs)))
