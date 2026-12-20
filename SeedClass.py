@@ -2,7 +2,7 @@
 #!/usr/bin/env python
 
 """
-SeedClass is an experimental machine learning project employing binary classification to predict whether fuzzing a specific seed file will lead to a vulnerability.
+SeedClass is an experimental machine learning project that uses binary classification to distinguish historical crash samples from valid inputs. It investigates whether prioritizing valid seed files that exhibit characteristics associated with crash samples can improve the effectiveness of mutation-based fuzzing in discovering vulnerabilities.
 
 Example:
     python SeedClass.py -N ./negative.zip -P ./positive.zip -U ./unknown.zip --epochs 20 --batch-size 64 --learning-rate 0.0005 --validation --verbose
@@ -67,7 +67,7 @@ print('''
 
 parser = ArgumentParser(
     formatter_class=RawDescriptionHelpFormatter,
-    description='Binary classifier that extracts features from seed files and predicts their vulnerability potential.',
+    description='Rank seed files for mutation-based fuzzing using a binary classifier trained on valid inputs and historical crash samples.',
     prog='SeedClass'
 )
 
