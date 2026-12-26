@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Gabor Seljan. All rights reserved.
 # Licensed under the MIT License.
 
-import os
-
 from datetime import datetime
+from pathlib import Path
 
 ENCODING          = 'simple'
 VALIDATION        = True
@@ -16,7 +15,18 @@ FEATURE_RANGE_MAX = FEATURE_RANGE_MAX_SIMPLE if ENCODING == 'simple' else FEATUR
 DATASET_BALANCED  = False
 DATASET           = 'balanced' if DATASET_BALANCED else 'imbalanced'
 
-LOG_DIR           = os.path.join(os.getcwd(), 'logs/fit/' + datetime.now().strftime('%Y%m%d-%H%M%S'))
+PROJECT_ROOT      = Path(__file__).resolve().parents[1]
+DATA_DIR          = PROJECT_ROOT / 'data'
+TRAINING_DIR      = DATA_DIR / 'training' / DATASET
+VALID_ARCHIVE     = TRAINING_DIR / 'valid.zip'
+CRASH_ARCHIVE     = TRAINING_DIR / 'crash.zip'
+ORIGINAL_ARCHIVE  = DATA_DIR / 'fuzzing' / 'original.zip'
+
+FIGURE_DIR        = PROJECT_ROOT / 'figures' / 'learning' / DATASET
+LOG_DIR           = PROJECT_ROOT / 'logs' / 'fit' / datetime.now().strftime('%Y%m%d-%H%M%S')
+MODEL_PATH        = PROJECT_ROOT / 'model.onnx'
+SCALER_PATH       = PROJECT_ROOT / 'scaler.bin'
+
 NUM_FEATURES      = 256
 TEST_SIZE         = 0.25                      # Default is 0.25
 BATCH_SIZE        = 32                        # Default is 32
