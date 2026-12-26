@@ -1,0 +1,22 @@
+# Local project settings
+AGENTS.local.md
+
+# Python and Jupyter
+/.venv/
+/venv/
+__pycache__/
+*.py[co]
+.ipynb_checkpoints/
+
+# Local outputs. Keep archived logs under data/ visible.
+/*.log
+/logs/fit/
+model.onnx
+scaler.bin
+/scripts/*.log
+
+# Visual Studio
+.vs/
+/harness/bin/
+/harness/obj/
+/harness/*.vcxproj.user
