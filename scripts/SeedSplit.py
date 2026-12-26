@@ -23,12 +23,16 @@ import logging
 import hashlib
 import argparse
 
+from pathlib import Path
+
+LOG_DIR = Path(__file__).resolve().parents[1] / 'outputs' / 'logs'
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     datefmt='%Y-%m-%d %H:%M:%S',
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('SeedSplit.log', mode='a'),
+        logging.FileHandler(LOG_DIR / 'SeedSplit.log', mode='a'),
         logging.StreamHandler()
     ]
 )

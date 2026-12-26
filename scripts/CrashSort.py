@@ -26,17 +26,21 @@ import subprocess
 import threading
 import concurrent.futures
 
+from pathlib import Path
+
 stop = threading.Event()
 
 MAX_ATTEMPTS  = 3  # Number of BugID attempts per sample
 ATTEMPT_DELAY = 3  # Delay (in seconds) between attempts
 
+LOG_DIR = Path(__file__).resolve().parents[1] / 'outputs' / 'logs'
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     datefmt='%Y-%m-%d %H:%M:%S',
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('CrashSort.log', mode='a'),
+        logging.FileHandler(LOG_DIR / 'CrashSort.log', mode='a'),
         logging.StreamHandler()
     ]
 )

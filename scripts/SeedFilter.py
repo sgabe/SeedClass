@@ -23,13 +23,16 @@ import argparse
 
 from collections import defaultdict, namedtuple
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
+LOG_DIR = Path(__file__).resolve().parents[1] / 'outputs' / 'logs'
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     datefmt='%Y-%m-%d %H:%M:%S',
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('SeedFilter.log', mode='a'),
+        logging.FileHandler(LOG_DIR / 'SeedFilter.log', mode='a'),
         logging.StreamHandler()
     ]
 )

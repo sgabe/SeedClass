@@ -23,13 +23,16 @@ import logging
 import argparse
 
 from collections import defaultdict
+from pathlib import Path
 
+LOG_DIR = Path(__file__).resolve().parents[1] / 'outputs' / 'logs'
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     datefmt='%Y-%m-%d %H:%M:%S',
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('CrashDistribute.log', mode='a'),
+        logging.FileHandler(LOG_DIR / 'CrashDistribute.log', mode='a'),
         logging.StreamHandler()
     ]
 )
