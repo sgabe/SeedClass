@@ -22,10 +22,12 @@ VALID_ARCHIVE     = TRAINING_DIR / 'valid.zip'
 CRASH_ARCHIVE     = TRAINING_DIR / 'crash.zip'
 ORIGINAL_ARCHIVE  = DATA_DIR / 'fuzzing' / 'original.zip'
 
-FIGURE_DIR        = PROJECT_ROOT / 'figures' / 'learning' / DATASET
-LOG_DIR           = PROJECT_ROOT / 'logs' / 'fit' / datetime.now().strftime('%Y%m%d-%H%M%S')
-MODEL_PATH        = PROJECT_ROOT / 'model.onnx'
-SCALER_PATH       = PROJECT_ROOT / 'scaler.bin'
+OUTPUT_DIR        = PROJECT_ROOT / 'outputs'
+FIGURE_DIR        = OUTPUT_DIR / 'figures' / 'learning' / DATASET
+LOG_DIR           = OUTPUT_DIR / 'logs' / 'fit' / datetime.now().strftime('%Y%m%d-%H%M%S')
+MODEL_DIR         = OUTPUT_DIR / 'models' / 'notebook' / DATASET
+MODEL_PATH        = MODEL_DIR / 'model.onnx'
+SCALER_PATH       = MODEL_DIR / 'scaler.bin'
 
 NUM_FEATURES      = 256
 TEST_SIZE         = 0.25                      # Default is 0.25

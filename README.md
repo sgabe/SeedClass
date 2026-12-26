@@ -8,35 +8,35 @@ SeedClass
 This repository provides a labeled dataset created to evaluate the proposed ML-based seed selection strategy under realistic testing conditions. This case study focused on fuzzing [Windows GDI](https://learn.microsoft.com/en-us/windows/win32/gdi/windows-gdi) using [EMF](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-emf/91c257d7-c39d-4a36-9b1f-63e3f73d30ca) files on a legacy version of Windows to assess the effectiveness of the method in directing the fuzzer towards known bugs.
 
 <p align="center">
-    <img src="figures/learning/imbalanced/countplot.png" alt="Distribution of labels (imbalanced)" width="49%"/>
-    <img src="figures/learning/balanced/countplot.png" alt="Distribution of labels (balanced)" width="48.4%"/>
+    <img src="outputs/figures/learning/imbalanced/countplot.png" alt="Distribution of labels (imbalanced)" width="49%"/>
+    <img src="outputs/figures/learning/balanced/countplot.png" alt="Distribution of labels (balanced)" width="48.4%"/>
 </p>
 
 <p align="center">
-    <img src="figures/learning/imbalanced/pca-2.png" alt="2-component PCA (imbalanced)" width="49%"/>
-    <img src="figures/learning/balanced/pca-2.png" alt="2-component PCA (balanced)" width="48.1%"/>
+    <img src="outputs/figures/learning/imbalanced/pca-2.png" alt="2-component PCA (imbalanced)" width="49%"/>
+    <img src="outputs/figures/learning/balanced/pca-2.png" alt="2-component PCA (balanced)" width="48.1%"/>
 </p>
 
 <p align="center">
-    <img src="figures/learning/imbalanced/tsne.png" alt="t-SNE (imbalanced)"  width="49%"/>
-    <img src="figures/learning/balanced/tsne.png" alt="t-SNE (balanced)" width="48.4%"/>
+    <img src="outputs/figures/learning/imbalanced/tsne.png" alt="t-SNE (imbalanced)"  width="49%"/>
+    <img src="outputs/figures/learning/balanced/tsne.png" alt="t-SNE (balanced)" width="48.4%"/>
 </p>
 
 ## Learning process
 
 <p align="center">
-    <img src="figures/learning/imbalanced/metrics-cross-val-essential.png" alt="Essential metrics (imbalanced)" width="49%">
-    <img src="figures/learning/balanced/metrics-cross-val-essential.png" alt="Essential metrics (balanced)" width="48.9%">
+    <img src="outputs/figures/learning/imbalanced/metrics-cross-val-essential.png" alt="Essential metrics (imbalanced)" width="49%">
+    <img src="outputs/figures/learning/balanced/metrics-cross-val-essential.png" alt="Essential metrics (balanced)" width="48.9%">
 </p>
 
 <p align="center">
-    <img src="figures/learning/imbalanced/metrics-prc.png" alt="PRC (imbalanced)" width="49%">
-    <img src="figures/learning/balanced/metrics-prc.png" alt="PRC (balanced)" width="49%">
+    <img src="outputs/figures/learning/imbalanced/metrics-prc.png" alt="PRC (imbalanced)" width="49%">
+    <img src="outputs/figures/learning/balanced/metrics-prc.png" alt="PRC (balanced)" width="49%">
 </p>
 
 <p align="center">
-    <img src="figures/learning/imbalanced/confusion_matrix.png" alt="Confusion matrix (imbalanced)" width="49%">
-    <img src="figures/learning/balanced/confusion_matrix.png" alt="Confusion matrix (balanced)" width="48.3%">
+    <img src="outputs/figures/learning/imbalanced/confusion_matrix.png" alt="Confusion matrix (imbalanced)" width="49%">
+    <img src="outputs/figures/learning/balanced/confusion_matrix.png" alt="Confusion matrix (balanced)" width="48.3%">
 </p>
 
 ## Evaluation results

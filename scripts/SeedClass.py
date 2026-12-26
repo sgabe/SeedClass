@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 import tensorflow as tf
 
+from pathlib import Path
 from shutil import copyfileobj
 from zipfile import ZipFile
 from base64 import b64encode
@@ -43,12 +44,17 @@ from sklearn.model_selection import StratifiedKFold, train_test_split
 
 from argparse import ArgumentParser, RawDescriptionHelpFormatter
 
+OUTPUT_DIR = Path(__file__).resolve().parents[1] / 'outputs'
+LOG_DIR = OUTPUT_DIR / 'logs'
+MODEL_DIR = OUTPUT_DIR / 'models' / 'cli'
+
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     datefmt='%Y-%m-%d %H:%M:%S',
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler('SeedClass.log', mode='a'),
+        logging.FileHandler(LOG_DIR / 'SeedClass.log', mode='a'),
         logging.StreamHandler()
     ]
 )
@@ -105,7 +111,7 @@ parser.add_argument('--threshold', dest='threshold', type=float, default=0.5,
                     help='set threshold (default 0.5)')
 
 parser.add_argument('--save', dest='save', action='store_true',
-                    help='save model and scaler to file')
+                    help='save model and scaler under outputs/models/cli/')
 parser.add_argument('--verbose', dest='verbose', action='store_true',
                     help='run in verbose mode')
 
@@ -359,7 +365,8 @@ def main():
         assert scale.shape == min_.shape
         assert scale.ndim == 1
 
-        with open("scaler.bin", "wb") as f:
+        MODEL_DIR.mkdir(parents=True, exist_ok=True)
+        with (MODEL_DIR / 'scaler.bin').open('wb') as f:
             np.array([len(scale)], dtype=np.int32).tofile(f)
             scale.tofile(f)
             min_.tofile(f)
@@ -376,7 +383,7 @@ def main():
 
         onnx_model, _ = tf2onnx.convert.from_function(model_fn, input_signature=spec, opset=18)
         onnx.checker.check_model(onnx_model)
-        onnx.save(onnx_model, "model.onnx")
+        onnx.save(onnx_model, str(MODEL_DIR / 'model.onnx'))
 
     dd = {}
     if args.unknown:
