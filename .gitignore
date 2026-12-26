@@ -8,17 +8,21 @@ __pycache__/
 *.py[co]
 .ipynb_checkpoints/
 
-# Track only the learning plots used in README.md under outputs/.
+# Track selected learning plots and ignore other generated outputs.
 /outputs/**
 !/outputs/figures/
 !/outputs/figures/learning/
 !/outputs/figures/learning/balanced/
 !/outputs/figures/learning/imbalanced/
 !/outputs/figures/learning/*/confusion_matrix.png
+!/outputs/figures/learning/*/correlation.png
 !/outputs/figures/learning/*/countplot.png
+!/outputs/figures/learning/*/heatmap.png
+!/outputs/figures/learning/*/metrics-cross-val-confusion.png
 !/outputs/figures/learning/*/metrics-cross-val-essential.png
 !/outputs/figures/learning/*/metrics-prc.png
 !/outputs/figures/learning/*/pca-2.png
+!/outputs/figures/learning/*/pca-3.png
 !/outputs/figures/learning/*/tsne.png
 
 # Local outputs. Keep archived logs under data/ visible.
