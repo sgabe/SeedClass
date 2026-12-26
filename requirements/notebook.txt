@@ -1,0 +1,6 @@
+-r core.txt
+
+matplotlib==3.10.8
+notebook==7.5.5
+plotly==6.7.0
+seaborn==0.13.2
