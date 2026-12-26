@@ -3,4 +3,4 @@ onnx==1.24.0
 pandas==3.0.2
 scikit-learn==1.8.0
 tensorflow==2.21.0
-tf2onnx==1.17.0
+tf2onnx==1.18.0
