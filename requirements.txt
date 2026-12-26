@@ -1,2 +1,5 @@
 -r requirements/notebook.txt
 -r requirements/windows.txt
+
+# SeedSplit.py uses pyemf3, which is unavailable on PyPI.
+pyemf3 @ https://github.com/jeremysanders/pyemf3/archive/v3.3.tar.gz#sha256=59dde1609ac1bb586c6fccaf47183ba8cb46d9d7570d51f1cba19aada82a0cf4
